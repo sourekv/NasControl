@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.1 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.2 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -34,13 +34,15 @@ From top to bottom:
 2. **Toolbar** – Add, Edit, Remove | **Power on**, **Shut down** | Refresh.
 3. **Station list** – one row per station, columns:
 
-   | Column | Content |
-   |---|---|
-   | State | Coloured dot + text (section 4) |
-   | Name | User-chosen name |
-   | DSM address | `http(s)://host:port/` |
-   | MAC address | Normalised `AA:BB:CC:DD:EE:FF`, or `—` |
-   | User | DSM account, or `—` |
+   | Column | Content | Visibility |
+   |---|---|---|
+   | State | Coloured dot + text (section 4) | always |
+   | Name | User-chosen name | always |
+   | DSM address | `http(s)://host:port/` | optional, shown by default |
+   | MAC address | Normalised `AA:BB:CC:DD:EE:FF`, or `—` | optional, shown by default |
+   | User | DSM account, or `—` | optional, hidden by default |
+
+   The last visible column stretches to the window width.
 
 4. **Status bar** – time of the last check, how many stations are running, refresh interval;
    or the result of the last action.
@@ -61,11 +63,12 @@ action is running for the selected station.
 
 | Item | Behaviour | Default |
 |---|---|---|
-| Language → Čeština / English | Switches all texts immediately, no restart. The active language is checked. | Windows UI language: Czech for `cs`/`sk`, otherwise English |
+| Language → Čeština / English / Slovenčina | Switches all texts immediately, no restart. The active language is checked. | Windows UI language if supported, otherwise English |
+| Visible columns → DSM address / MAC address / User | Checked = column shown. The list is rebuilt immediately; the selection is kept. | Address and MAC shown, User hidden |
 | Confirm power on | Checked = ask before sending Wake-on-LAN | On |
 | Confirm shutdown | Checked = ask before shutting a station down | On |
 
-All three settings are saved to the configuration file immediately.
+All settings are saved to the configuration file immediately.
 
 ### 3.3 Station dialog (Add / Edit)
 
@@ -84,9 +87,15 @@ Invalid input shows a message and focuses the offending field; the dialog stays 
 
 ### 3.4 Languages
 
-- Supported: Czech (with diacritics) and English.
+- Supported: Czech, English and Slovak. Each language has its own complete set of texts;
+  no language falls back to another.
 - All texts of the application – windows, menus, dialogs, state names, status bar and DSM
-  error messages – exist in both languages (`src/NasControl/Localization/L.cs`).
+  error messages – exist in every language (`src/NasControl/Localization/L.cs`, one call
+  `T(czech, english, slovak)` per text).
+- Default when no language is saved: the Windows UI language if it is Czech or Slovak,
+  otherwise English.
+- Adding a language: add a value to the `Language` enum, its code and native name in `L`,
+  and one more argument to every `T(...)` call.
 - The buttons of standard Windows message boxes (Yes / No / OK) come from Windows and follow
   the Windows display language, not the application setting.
 
@@ -182,6 +191,7 @@ The file is created when the first change is saved (station added, setting chang
   "language": "en",
   "confirmWake": true,
   "confirmShutdown": true,
+  "hiddenColumns": [ "user" ],
   "stations": [
     {
       "id": "5f0c…",
@@ -200,11 +210,12 @@ The file is created when the first change is saved (station added, setting chang
 
 | Key | Meaning |
 |---|---|
-| `language` | `"cs"`, `"en"`, or missing/`null` = follow the Windows UI language |
+| `language` | `"cs"`, `"en"`, `"sk"`, or missing/`null` = follow the Windows UI language |
 | `confirmWake`, `confirmShutdown` | Confirmation dialogs; missing = `true` |
+| `hiddenColumns` | Hidden optional columns: `"address"`, `"mac"`, `"user"`; missing = `["user"]` |
 | `protectedPassword` | DPAPI-encrypted password, Base64; empty = no stored password |
 
-Files written by version 1.0 (without the three settings) load unchanged with the defaults.
+Files written by older versions (without these settings) load unchanged with the defaults.
 
 ### 8.3 Saving and recovery
 

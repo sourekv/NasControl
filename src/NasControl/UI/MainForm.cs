@@ -11,6 +11,22 @@ public sealed class MainForm : Form
 {
     private enum BusyKind { Waking, ShuttingDown }
 
+    /// <summary>A list column. Optional columns can be hidden in Settings → Visible columns.</summary>
+    private sealed record ColumnDef(string Key, bool Optional, int Width, Func<string> Header, Func<NasStation, string> Value);
+
+    private static readonly ColumnDef[] AllColumns =
+    {
+        new("state", false, 190, () => L.ColState, _ => ""), // filled specially (icon + state text)
+        new("name", false, 140, () => L.ColName, s => s.Name),
+        new("address", true, 200, () => L.ColAddress, s => s.DsmUrl),
+        new("mac", true, 130, () => L.ColMac, s => s.Mac.Length > 0 ? s.Mac : "—"),
+        new("user", true, 90, () => L.ColUser, s => s.UserName.Length > 0 ? s.UserName : "—"),
+    };
+
+    private List<ColumnDef> _visibleColumns = AllColumns.ToList();
+    private readonly Dictionary<string, ToolStripMenuItem> _mnuColumnItems = new();
+    private readonly ToolStripMenuItem _mnuColumns = new();
+
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(15);
 
     private readonly ListView _list;
@@ -76,9 +92,15 @@ public sealed class MainForm : Form
         _mnuConfirmWake = new ToolStripMenuItem("", null, (_, _) => ToggleConfirm(wake: true));
         _mnuConfirmShutdown = new ToolStripMenuItem("", null, (_, _) => ToggleConfirm(wake: false));
         _mnuSettings = new ToolStripMenuItem();
+        foreach (var column in AllColumns.Where(c => c.Optional))
+        {
+            var item = new ToolStripMenuItem("", null, (_, _) => ToggleColumn(column.Key));
+            _mnuColumnItems[column.Key] = item;
+            _mnuColumns.DropDownItems.Add(item);
+        }
         _mnuSettings.DropDownItems.AddRange(new ToolStripItem[]
         {
-            _mnuLanguage, new ToolStripSeparator(), _mnuConfirmWake, _mnuConfirmShutdown,
+            _mnuLanguage, _mnuColumns, new ToolStripSeparator(), _mnuConfirmWake, _mnuConfirmShutdown,
         });
 
         var menuBar = new MenuStrip();
@@ -111,8 +133,6 @@ public sealed class MainForm : Form
             HideSelection = false,
             SmallImageList = _stateImages,
         };
-        for (var i = 0; i < 5; i++)
-            _list.Columns.Add("");
         _list.SelectedIndexChanged += (_, _) => UpdateButtons();
         _list.DoubleClick += (_, _) => OnEdit();
 
@@ -156,9 +176,6 @@ public sealed class MainForm : Form
     {
         base.OnLoad(e);
         BuildStateImages();
-        int[] widths = { 165, 140, 200, 130, 90 };
-        for (var i = 0; i < widths.Length; i++)
-            _list.Columns[i].Width = LogicalToDeviceUnits(widths[i]);
 
         string? warning = null;
         try
@@ -174,6 +191,7 @@ public sealed class MainForm : Form
             warning = L.ConfigLoadFailed(ex.Message);
         }
 
+        RebuildColumns();
         ApplyTexts();
         RebuildList();
         if (_list.Items.Count > 0)
@@ -247,11 +265,14 @@ public sealed class MainForm : Form
         _ctxRemove.Text = L.RemoveMenu;
         _ctxAdd.Text = L.AddMenu;
 
-        _list.Columns[0].Text = L.ColState;
-        _list.Columns[1].Text = L.ColName;
-        _list.Columns[2].Text = L.ColAddress;
-        _list.Columns[3].Text = L.ColMac;
-        _list.Columns[4].Text = L.ColUser;
+        _mnuColumns.Text = L.MenuColumns;
+        foreach (var column in AllColumns.Where(c => c.Optional))
+        {
+            _mnuColumnItems[column.Key].Text = column.Header();
+            _mnuColumnItems[column.Key].Checked = !_config.HiddenColumns.Contains(column.Key);
+        }
+        for (var i = 0; i < _visibleColumns.Count; i++)
+            _list.Columns[i].Text = _visibleColumns[i].Header();
 
         UpdateAllItems();
         _statusText.Text = _status();
@@ -286,6 +307,47 @@ public sealed class MainForm : Form
         _mnuConfirmShutdown.Checked = _config.ConfirmShutdown;
     }
 
+    private void ToggleColumn(string key)
+    {
+        if (!_config.HiddenColumns.Remove(key))
+            _config.HiddenColumns.Add(key);
+        SaveConfig();
+        var selected = Selected?.Id;
+        RebuildColumns();
+        ApplyTexts();
+        RebuildList(selected);
+    }
+
+    /// <summary>Recreates the ListView columns from the config; the last column fills the remaining width.</summary>
+    private void RebuildColumns()
+    {
+        _visibleColumns = AllColumns.Where(c => !c.Optional || !_config.HiddenColumns.Contains(c.Key)).ToList();
+        _list.BeginUpdate();
+        _list.Items.Clear();
+        _list.Columns.Clear();
+        foreach (var column in _visibleColumns)
+            _list.Columns.Add(column.Header(), LogicalToDeviceUnits(column.Width));
+        _list.EndUpdate();
+        FitLastColumn();
+    }
+
+    private void FitLastColumn()
+    {
+        if (_list.Columns.Count == 0)
+            return;
+        var used = _list.Columns.Cast<ColumnHeader>().Take(_list.Columns.Count - 1).Sum(c => c.Width);
+        var last = _list.Columns[^1];
+        var minimum = LogicalToDeviceUnits(_visibleColumns[^1].Width);
+        last.Width = Math.Max(minimum, _list.ClientSize.Width - used);
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (_list is not null && _visibleColumns.Count == _list.Columns.Count)
+            FitLastColumn();
+    }
+
     private void SetStatus(Func<string> status)
     {
         _status = status;
@@ -304,7 +366,7 @@ public sealed class MainForm : Form
         _list.Items.Clear();
         foreach (var s in _config.Stations)
         {
-            var item = new ListViewItem(new string[5]) { Tag = s };
+            var item = new ListViewItem(new string[_visibleColumns.Count]) { Tag = s };
             FillItem(item);
             _list.Items.Add(item);
             if (s.Id == keep)
@@ -339,11 +401,8 @@ public sealed class MainForm : Form
             text = busy == BusyKind.Waking ? L.BusyWaking : L.BusyShuttingDown;
 
         item.ImageKey = state.State.ToString();
-        item.SubItems[0].Text = text;
-        item.SubItems[1].Text = s.Name;
-        item.SubItems[2].Text = s.DsmUrl;
-        item.SubItems[3].Text = s.Mac.Length > 0 ? s.Mac : "—";
-        item.SubItems[4].Text = s.UserName.Length > 0 ? s.UserName : "—";
+        for (var i = 0; i < _visibleColumns.Count && i < item.SubItems.Count; i++)
+            item.SubItems[i].Text = _visibleColumns[i].Key == "state" ? text : _visibleColumns[i].Value(s);
     }
 
     private void UpdateButtons()

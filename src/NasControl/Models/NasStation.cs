@@ -43,5 +43,8 @@ public sealed class AppConfig
     public bool ConfirmWake { get; set; } = true;
     public bool ConfirmShutdown { get; set; } = true;
 
+    /// <summary>Optional list columns that are hidden: "address", "mac", "user".</summary>
+    public List<string> HiddenColumns { get; set; } = new() { "user" };
+
     public List<NasStation> Stations { get; set; } = new();
 }
