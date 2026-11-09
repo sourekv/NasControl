@@ -43,7 +43,7 @@
   "BusyShuttingDown": "Vypínam…",
 
   "StatusChecking": "Zisťujem stav staníc…",
-  "StatusLastCheck": "Posledná kontrola: {time}   ·   beží {running} z {total}   ·   obnovuje sa každých {interval} s",
+  "StatusLastCheck": "Posledná kontrola: {time}   ·   beží {running} z {total}",
 
   "ConfigBroken": "Konfiguračný súbor bol poškodený a nedal sa načítať.\nBol premenovaný na:\n{path}",
   "ConfigLoadFailed": "Konfiguráciu sa nepodarilo načítať:\n{message}",
@@ -56,7 +56,7 @@
   "NoMac": "Stanica „{name}“ nemá vyplnenú MAC adresu.\nDoplňte ju v úprave stanice.",
   "ConfirmWake": "Zapnúť stanicu „{name}“?\n\nNa adresu {broadcast} (UDP port {port}) sa odošle paket Wake-on-LAN pre MAC {mac}.",
   "ConfirmWakeAlreadyRunning": "Pozor: stanica podľa poslednej kontroly už beží.",
-  "WakeSent": "Paket Wake-on-LAN odoslaný na {name}. Štart NAS trvá zvyčajne 1–3 minúty.",
+  "WakeSent": "Wake-on-LAN odoslaný na „{name}“, štart trvá zvyčajne 1–3 minúty.",
   "WakeFailed": "Paket Wake-on-LAN sa nepodarilo odoslať:\n{message}",
 
   "ShutdownCaption": "Vypnúť NAS",
@@ -67,9 +67,8 @@
   "PasswordPrompt": "Heslo účtu „{user}“ na stanici „{name}“:",
   "OtpTitle": "Dvojstupňové overenie",
   "OtpPrompt": "Účet „{user}“ má zapnuté dvojstupňové overenie.\nZadajte šesťmiestny kód z overovacej aplikácie:",
-  "ShutdownStatus": "Stanica {name} sa vypína.",
-  "ShutdownConfirmed": "Stanica „{name}“ potvrdila vypnutie. Vypínanie trvá zvyčajne 1–2 minúty.",
-  "ShutdownUnconfirmed": "Príkaz na vypnutie bol odoslaný, stanica „{name}“ však neodpovedala.\nVypínanie už zrejme prebieha – sledujte stav v zozname.",
+  "ShutdownConfirmed": "Stanica „{name}“ potvrdila vypnutie, vypínanie trvá zvyčajne 1–2 minúty.",
+  "ShutdownUnconfirmed": "Vypnutie odoslané na „{name}“ bez odpovede – vypínanie zrejme prebieha.",
   "ShutdownFailed": "Stanicu „{name}“ sa nepodarilo vypnúť.\n\n{detail}",
   "HttpStatus": "Server {server} vrátil HTTP {code}. Skontrolujte port a HTTPS.",
   "CannotConnect": "Nedá sa pripojiť k DSM na {server}.\n({detail})",

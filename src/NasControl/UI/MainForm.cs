@@ -43,7 +43,9 @@ public sealed class MainForm : Form
     // List context menu
     private readonly ToolStripMenuItem _ctxAdd, _ctxEdit, _ctxRemove, _ctxWake, _ctxShutdown;
 
-    private readonly ToolStripStatusLabel _statusText = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
+    // Status bar: left = result of the last action (stays until the next one), right = last state check.
+    private readonly ToolStripStatusLabel _actionText = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly ToolStripStatusLabel _statusText = new() { TextAlign = ContentAlignment.MiddleRight };
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly CancellationTokenSource _closing = new();
 
@@ -54,6 +56,9 @@ public sealed class MainForm : Form
 
     /// <summary>Rebuilds the status bar text in the current language.</summary>
     private Func<string> _status = () => "";
+
+    /// <summary>Rebuilds the last-action text in the current language.</summary>
+    private Func<string> _action = () => "";
 
     public MainForm()
     {
@@ -150,7 +155,9 @@ public sealed class MainForm : Form
         _list.ContextMenuStrip = context;
 
         var status = new StatusStrip();
+        status.Items.Add(_actionText);
         status.Items.Add(_statusText);
+        status.ShowItemToolTips = true;
 
         // Dock order: last added is docked first (top-most).
         Controls.Add(_list);
@@ -277,6 +284,7 @@ public sealed class MainForm : Form
 
         UpdateAllItems();
         _statusText.Text = _status();
+        _actionText.Text = _actionText.ToolTipText = _action();
     }
 
     private static void SetButton(ToolStripButton button, string text, string tip)
@@ -347,6 +355,14 @@ public sealed class MainForm : Form
         base.OnResize(e);
         if (_list is not null && _visibleColumns.Count == _list.Columns.Count)
             FitLastColumn();
+    }
+
+    /// <summary>Shows the result of an action, prefixed with the time, until the next action.</summary>
+    private void SetAction(Func<string> message)
+    {
+        var time = DateTime.Now;
+        _action = () => $"{time:HH:mm}  {message()}";
+        _actionText.Text = _actionText.ToolTipText = _action();
     }
 
     private void SetStatus(Func<string> status)
@@ -467,7 +483,7 @@ public sealed class MainForm : Form
             var time = DateTime.Now;
             var running = results.Count(r => r.Item2.State == NasState.Running);
             var total = results.Length;
-            SetStatus(() => L.StatusLastCheck(time, running, total, (int)RefreshInterval.TotalSeconds));
+            SetStatus(() => L.StatusLastCheck(time, running, total));
         }
         catch (OperationCanceledException)
         {
@@ -587,7 +603,7 @@ public sealed class MainForm : Form
             UpdateAllItems();
             UpdateButtons();
             var name = s.Name;
-            SetStatus(() => L.WakeSent(name));
+            SetAction(() => L.WakeSent(name));
             await Task.Delay(TimeSpan.FromSeconds(3));
         }
         catch (Exception ex)
@@ -660,11 +676,9 @@ public sealed class MainForm : Form
             }
 
             var confirmed = await dsm.ShutdownAsync(sid, _closing.Token);
+            // Success is only reported in the status bar; errors below still open a dialog.
             var name = s.Name;
-            SetStatus(() => L.ShutdownStatus(name));
-            MessageBox.Show(this,
-                confirmed ? L.ShutdownConfirmed(s.Name) : L.ShutdownUnconfirmed(s.Name),
-                L.ShutdownCaption, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            SetAction(() => confirmed ? L.ShutdownConfirmed(name) : L.ShutdownUnconfirmed(name));
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested)
         {

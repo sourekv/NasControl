@@ -43,7 +43,7 @@
   "BusyShuttingDown": "Vypínám…",
 
   "StatusChecking": "Zjišťuji stav stanic…",
-  "StatusLastCheck": "Poslední kontrola: {time}   ·   běží {running} z {total}   ·   obnovuje se každých {interval} s",
+  "StatusLastCheck": "Poslední kontrola: {time}   ·   běží {running} z {total}",
 
   "ConfigBroken": "Konfigurační soubor byl poškozený a nešel načíst.\nByl přejmenován na:\n{path}",
   "ConfigLoadFailed": "Konfiguraci se nepodařilo načíst:\n{message}",
@@ -56,7 +56,7 @@
   "NoMac": "Stanice „{name}“ nemá vyplněnou MAC adresu.\nDoplňte ji v úpravě stanice.",
   "ConfirmWake": "Zapnout stanici „{name}“?\n\nNa adresu {broadcast} (UDP port {port}) se odešle paket Wake-on-LAN pro MAC {mac}.",
   "ConfirmWakeAlreadyRunning": "Pozor: stanice podle posledního zjištění už běží.",
-  "WakeSent": "Paket Wake-on-LAN odeslán na {name}. Start NAS trvá obvykle 1–3 minuty.",
+  "WakeSent": "Wake-on-LAN odeslán na „{name}“, start trvá obvykle 1–3 minuty.",
   "WakeFailed": "Paket Wake-on-LAN se nepodařilo odeslat:\n{message}",
 
   "ShutdownCaption": "Vypnout NAS",
@@ -67,9 +67,8 @@
   "PasswordPrompt": "Heslo účtu „{user}“ na stanici „{name}“:",
   "OtpTitle": "Dvoufázové ověření",
   "OtpPrompt": "Účet „{user}“ má zapnuté dvoufázové ověření.\nZadejte šestimístný kód z ověřovací aplikace:",
-  "ShutdownStatus": "Stanice {name} se vypíná.",
-  "ShutdownConfirmed": "Stanice „{name}“ potvrdila vypnutí. Vypínání trvá obvykle 1–2 minuty.",
-  "ShutdownUnconfirmed": "Příkaz k vypnutí byl odeslán, stanice „{name}“ ale neodpověděla.\nVypínání nejspíš už probíhá – sledujte stav v seznamu.",
+  "ShutdownConfirmed": "Stanice „{name}“ potvrdila vypnutí, vypínání trvá obvykle 1–2 minuty.",
+  "ShutdownUnconfirmed": "Vypnutí odesláno na „{name}“ bez odpovědi – vypínání nejspíš probíhá.",
   "ShutdownFailed": "Stanici „{name}“ se nepodařilo vypnout.\n\n{detail}",
   "HttpStatus": "Server {server} vrátil HTTP {code}. Zkontrolujte port a HTTPS.",
   "CannotConnect": "Nelze se připojit k DSM na {server}.\n({detail})",

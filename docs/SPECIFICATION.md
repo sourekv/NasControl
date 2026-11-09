@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.3 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.3.1 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -44,8 +44,14 @@ From top to bottom:
 
    The last visible column stretches to the window width.
 
-4. **Status bar** – time of the last check, how many stations are running, refresh interval;
-   or the result of the last action.
+4. **Status bar** – two parts:
+   - left: the result of the last successful power on / shutdown, prefixed with the time
+     (`HH:mm`). It stays until the next action; the full text is also in the tooltip.
+   - right: time of the last state check and how many stations are running,
+     or "Checking stations…" while a check runs.
+
+   Successful actions are reported only here, without a dialog. Errors and warnings always
+   open a dialog that has to be confirmed.
 
 Right-clicking a row opens a context menu with Power on, Shut down, Edit, Remove and Add.
 Double-clicking a row opens the edit dialog.
@@ -144,7 +150,7 @@ While an action runs the state text is replaced by **Waking…** or **Shutting d
    UDP port and MAC, and warns when the station is already running.
 3. The magic packet – 6 × `0xFF` followed by the MAC repeated 16 times (102 bytes) – is sent as a
    UDP broadcast to the station's broadcast address, port **9**, three times 100 ms apart.
-4. The status bar reports that the packet was sent; the state is re-checked.
+4. The status bar reports that the packet was sent (no dialog); the state is re-checked.
 
 Notes for users (also in the README): WoL must be enabled in DSM; `255.255.255.255` leaves only
 through the default network adapter, so on PCs with several adapters the subnet broadcast
@@ -164,10 +170,10 @@ through the default network adapter, so on PCs with several adapters the subnet 
    and the login is repeated with `otp_code`.
 6. Shutdown – `POST /webapi/entry.cgi`, `SYNO.Core.System`, version **1**, method `shutdown`, `_sid`.
 7. Result:
-   - `success: true` → "station confirmed the shutdown",
-   - connection dropped / timeout after the request was sent → "command sent, no answer;
-     most likely shutting down" (DSM often goes down before it replies),
-   - DSM error → error message (section 7), followed by a best-effort logout.
+   - `success: true` → status bar: "station confirmed the shutdown" (no dialog),
+   - connection dropped / timeout after the request was sent → status bar: "shutdown sent
+     without an answer – most likely shutting down" (DSM often goes down before it replies),
+   - DSM error → error dialog (section 7), followed by a best-effort logout.
 
 Transport details:
 

@@ -133,8 +133,8 @@ public static class L
 
     public static string StatusChecking => Text();
 
-    public static string StatusLastCheck(DateTime time, int running, int total, int intervalSeconds) =>
-        Format(nameof(StatusLastCheck), ("time", time.ToString("HH:mm:ss")), ("running", running), ("total", total), ("interval", intervalSeconds));
+    public static string StatusLastCheck(DateTime time, int running, int total) =>
+        Format(nameof(StatusLastCheck), ("time", time.ToString("HH:mm:ss")), ("running", running), ("total", total));
 
     public static string ConfigBroken(string backup) => Format(nameof(ConfigBroken), ("path", backup));
     public static string ConfigLoadFailed(string message) => Format(nameof(ConfigLoadFailed), ("message", message));
@@ -165,7 +165,6 @@ public static class L
     public static string PasswordPrompt(string user, string name) => Format(nameof(PasswordPrompt), ("user", user), ("name", name));
     public static string OtpTitle => Text();
     public static string OtpPrompt(string user) => Format(nameof(OtpPrompt), ("user", user));
-    public static string ShutdownStatus(string name) => Format(nameof(ShutdownStatus), ("name", name));
     public static string ShutdownConfirmed(string name) => Format(nameof(ShutdownConfirmed), ("name", name));
     public static string ShutdownUnconfirmed(string name) => Format(nameof(ShutdownUnconfirmed), ("name", name));
     public static string ShutdownFailed(string name, string detail) => Format(nameof(ShutdownFailed), ("name", name), ("detail", detail));

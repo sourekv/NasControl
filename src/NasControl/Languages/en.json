@@ -43,7 +43,7 @@
   "BusyShuttingDown": "Shutting down…",
 
   "StatusChecking": "Checking stations…",
-  "StatusLastCheck": "Last check: {time}   ·   {running} of {total} running   ·   refreshed every {interval} s",
+  "StatusLastCheck": "Last check: {time}   ·   {running} of {total} running",
 
   "ConfigBroken": "The configuration file was damaged and could not be loaded.\nIt was renamed to:\n{path}",
   "ConfigLoadFailed": "The configuration could not be loaded:\n{message}",
@@ -56,7 +56,7 @@
   "NoMac": "Station \"{name}\" has no MAC address.\nAdd it in the station settings.",
   "ConfirmWake": "Power on station \"{name}\"?\n\nA Wake-on-LAN packet for MAC {mac} will be sent to {broadcast} (UDP port {port}).",
   "ConfirmWakeAlreadyRunning": "Note: according to the last check the station is already running.",
-  "WakeSent": "Wake-on-LAN packet sent to {name}. A NAS usually takes 1–3 minutes to start.",
+  "WakeSent": "Wake-on-LAN sent to \"{name}\", starting usually takes 1–3 minutes.",
   "WakeFailed": "The Wake-on-LAN packet could not be sent:\n{message}",
 
   "ShutdownCaption": "Shut down NAS",
@@ -67,9 +67,8 @@
   "PasswordPrompt": "Password of account \"{user}\" on station \"{name}\":",
   "OtpTitle": "2-step verification",
   "OtpPrompt": "Account \"{user}\" has 2-step verification enabled.\nEnter the 6-digit code from your authenticator app:",
-  "ShutdownStatus": "Station {name} is shutting down.",
-  "ShutdownConfirmed": "Station \"{name}\" confirmed the shutdown. It usually takes 1–2 minutes.",
-  "ShutdownUnconfirmed": "The shutdown command was sent but station \"{name}\" did not answer.\nIt is most likely shutting down already – watch the state in the list.",
+  "ShutdownConfirmed": "Station \"{name}\" confirmed the shutdown, it usually takes 1–2 minutes.",
+  "ShutdownUnconfirmed": "Shutdown sent to \"{name}\" without an answer – most likely shutting down.",
   "ShutdownFailed": "Station \"{name}\" could not be shut down.\n\n{detail}",
   "HttpStatus": "Server {server} returned HTTP {code}. Check the port and HTTPS setting.",
   "CannotConnect": "Cannot connect to DSM at {server}.\n({detail})",
