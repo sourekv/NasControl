@@ -195,9 +195,7 @@ public static class L
     public static string BroadcastHint => Text();
     public static string FieldUser => Text();
     public static string FieldPassword => Text();
-    public static string PasswordStoredPlaceholder => Text();
     public static string ClearPassword => Text();
-    public static string PasswordHint => Text();
     public static string InvalidCaption => Text();
     public static string ErrName => Text();
     public static string ErrHost => Text();

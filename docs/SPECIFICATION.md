@@ -87,7 +87,7 @@ All settings are saved to the configuration file immediately.
 | MAC address | Optional (required only for Power on). 12 hex digits; separators `:` `-` `.` or none. Stored as `AA:BB:CC:DD:EE:FF`. |
 | Broadcast address | IPv4. Empty means `255.255.255.255`. |
 | User | DSM account used for shutdown |
-| Password | Masked. When editing a station with a stored password, empty = keep it; a *Delete stored password* checkbox removes it. |
+| Password | Masked. With a stored password the field shows a fixed-length mask (8 characters, not the real length; the password is not decrypted). Entering the field selects the mask, so typing replaces it. Untouched or emptied = keep the stored password. The *Delete stored password* checkbox (shown only when a password is stored) clears the mask and removes the password on Save. Without a stored password the app asks for it at shutdown and does not save it (section 6). |
 
 Invalid input shows a message and focuses the offending field; the dialog stays open.
 

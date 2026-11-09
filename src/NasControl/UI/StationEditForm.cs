@@ -83,12 +83,28 @@ public sealed class StationEditForm : Form
         Row(L.FieldPassword, _password);
         if (_station.HasPassword)
         {
-            _password.PlaceholderText = L.PasswordStoredPlaceholder;
+            // Show a fixed-length mask instead of the real password (which is never decrypted here).
+            // Focusing the field selects the mask, so typing replaces it; untouched = keep stored password.
+            SetPasswordMask(true);
+            _password.Enter += (_, _) =>
+            {
+                if (!_passwordEdited)
+                    BeginInvoke(_password.SelectAll);
+            };
             grid.Controls.Add(new Label());
             grid.Controls.Add(_clearPassword);
-            _clearPassword.CheckedChanged += (_, _) => _password.Enabled = !_clearPassword.Checked;
+            _clearPassword.CheckedChanged += (_, _) =>
+            {
+                _password.Enabled = !_clearPassword.Checked;
+                if (!_passwordEdited)
+                    SetPasswordMask(!_clearPassword.Checked);
+            };
         }
-        Hint(L.PasswordHint);
+        _password.TextChanged += (_, _) =>
+        {
+            if (!_settingMask)
+                _passwordEdited = true;
+        };
 
         var ok = new Button { Text = L.Save, AutoSize = true };
         var cancel = new Button { Text = L.Cancel, DialogResult = DialogResult.Cancel, AutoSize = true };
@@ -164,11 +180,23 @@ public sealed class StationEditForm : Form
 
         if (_clearPassword.Checked)
             _station.ProtectedPassword = "";
-        else if (_password.Text.Length > 0)
+        else if (_passwordEdited && _password.Text.Length > 0)
             _station.ProtectedPassword = PasswordProtector.Protect(_password.Text);
+        // Mask left untouched, or field emptied: keep the stored password (delete only via the checkbox).
 
         DialogResult = DialogResult.OK;
         Close();
+    }
+
+    private const int MaskLength = 8;
+    private bool _passwordEdited;
+    private bool _settingMask;
+
+    private void SetPasswordMask(bool show)
+    {
+        _settingMask = true;
+        _password.Text = show ? new string('*', MaskLength) : "";
+        _settingMask = false;
     }
 
     private void Fail(string message, Control focus)
