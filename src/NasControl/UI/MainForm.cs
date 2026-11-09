@@ -38,7 +38,7 @@ public sealed class MainForm : Form
     // Menu bar
     private readonly ToolStripMenuItem _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuExit;
     private readonly ToolStripMenuItem _mnuSettings, _mnuLanguage, _mnuConfirmWake, _mnuConfirmShutdown;
-    private readonly Dictionary<Language, ToolStripMenuItem> _mnuLanguages = new();
+    private readonly Dictionary<string, ToolStripMenuItem> _mnuLanguages = new();
 
     // List context menu
     private readonly ToolStripMenuItem _ctxAdd, _ctxEdit, _ctxRemove, _ctxWake, _ctxShutdown;
@@ -83,10 +83,11 @@ public sealed class MainForm : Form
         _mnuStations.DropDownOpening += (_, _) => UpdateButtons();
 
         _mnuLanguage = new ToolStripMenuItem();
-        foreach (var language in Enum.GetValues<Language>())
+        foreach (var language in L.Languages)
         {
-            var item = new ToolStripMenuItem(L.NativeName(language), null, (_, _) => SetLanguage(language));
-            _mnuLanguages[language] = item;
+            var code = language.Code;
+            var item = new ToolStripMenuItem(language.Name, null, (_, _) => SetLanguage(code));
+            _mnuLanguages[code] = item;
             _mnuLanguage.DropDownItems.Add(item);
         }
         _mnuConfirmWake = new ToolStripMenuItem("", null, (_, _) => ToggleConfirm(wake: true));
@@ -181,13 +182,13 @@ public sealed class MainForm : Form
         try
         {
             _config = ConfigStore.Load(out var broken);
-            L.Current = L.FromCode(_config.Language);
+            L.Current = L.Resolve(_config.Language);
             if (broken is not null)
                 warning = L.ConfigBroken(broken);
         }
         catch (Exception ex)
         {
-            L.Current = L.FromCode(null);
+            L.Current = L.Resolve(null);
             warning = L.ConfigLoadFailed(ex.Message);
         }
 
@@ -284,13 +285,13 @@ public sealed class MainForm : Form
         button.ToolTipText = tip;
     }
 
-    private void SetLanguage(Language language)
+    private void SetLanguage(string code)
     {
-        if (language == L.Current)
+        if (code == L.Current)
             return;
         var previous = _config.Language;
-        L.Current = language;
-        _config.Language = L.ToCode(language);
+        L.Current = code;
+        _config.Language = code;
         if (!SaveConfig())
             _config.Language = previous; // keep the switch for this run only
         ApplyTexts();

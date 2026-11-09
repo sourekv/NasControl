@@ -1,0 +1,8 @@
+{
+  "fallback": "en",
+  "languages": [
+    { "code": "cs", "name": "Čeština" },
+    { "code": "en", "name": "English" },
+    { "code": "sk", "name": "Slovenčina" }
+  ]
+}

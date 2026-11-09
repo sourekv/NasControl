@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.2 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.3 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -87,15 +87,36 @@ Invalid input shows a message and focuses the offending field; the dialog stays 
 
 ### 3.4 Languages
 
-- Supported: Czech, English and Slovak. Each language has its own complete set of texts;
+- Supported: Czech, English and Slovak. Each language has its own complete dictionary;
   no language falls back to another.
 - All texts of the application – windows, menus, dialogs, state names, status bar and DSM
-  error messages – exist in every language (`src/NasControl/Localization/L.cs`, one call
-  `T(czech, english, slovak)` per text).
-- Default when no language is saved: the Windows UI language if it is Czech or Slovak,
-  otherwise English.
-- Adding a language: add a value to the `Language` enum, its code and native name in `L`,
-  and one more argument to every `T(...)` call.
+  error messages – come from the dictionaries.
+- Default when no language is saved: the Windows UI language if it is in the list,
+  otherwise the fallback language (English).
+
+Files (in `src/NasControl/Languages/`, embedded into the exe at build time):
+
+| File | Content |
+|---|---|
+| `languages.json` | The list of languages in menu order (`code`, native `name`) and the `fallback` code |
+| `cs.json`, `en.json`, `sk.json` | One dictionary per language: a flat JSON object `"Key": "text"` |
+
+Dictionary rules:
+
+- Keys are identical in every dictionary. A key missing at runtime is shown as `[Key]`.
+- Placeholders are written as `{name}` (e.g. `"ConfirmRemove": "Remove station \"{name}\"…"`)
+  and every language must use the same placeholders for a key; their order may differ.
+- `&` before a letter in menu texts marks the keyboard access key (Alt+letter).
+- `\n` is a line break.
+
+`src/NasControl/Localization/L.cs` loads the files and exposes one typed member per key.
+`tests/NasControl.Tests/LanguageTests.cs` fails the build's tests when a dictionary misses or adds
+a key, has an empty text, or uses different placeholders than the fallback language.
+
+Adding a language: create `<code>.json` with all keys (copy `en.json` and translate) and add
+`{ "code": "<code>", "name": "<native name>" }` to `languages.json`. No code changes are needed.
+The code should be the two-letter ISO 639-1 language code, so that it matches the Windows UI
+language for the default.
 - The buttons of standard Windows message boxes (Yes / No / OK) come from Windows and follow
   the Windows display language, not the application setting.
 
@@ -239,6 +260,7 @@ Files written by older versions (without these settings) load unchanged with the
 ## 10. Build
 
 ```bash
+dotnet test
 dotnet publish src/NasControl/NasControl.csproj -c Release -o publish
 ```
 

@@ -1,344 +1,235 @@
 using System.Globalization;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 
 namespace NasControl.Localization;
 
-public enum Language
-{
-    Czech,
-    English,
-    Slovak,
-}
+/// <summary>One entry of Languages/languages.json.</summary>
+public sealed record LanguageInfo(string Code, string Name);
 
 /// <summary>
-/// All user-facing texts. Each language has its own text; arguments of <see cref="T"/> are
-/// always in the order Czech, English, Slovak.
-/// Every property reads <see cref="Current"/> on access, so switching the language
-/// only requires re-reading the texts (see MainForm.ApplyTexts).
+/// User-facing texts. The list of languages is in Languages/languages.json, the texts of each
+/// language in Languages/&lt;code&gt;.json (flat "key": "text" objects, placeholders as {name}).
+/// The JSON files are embedded in the exe.
+///
+/// Each property/method below is one key; the key is the member name unless stated otherwise.
+/// Texts are read on every access, so switching <see cref="Current"/> and re-reading the
+/// texts switches the UI language (see MainForm.ApplyTexts).
 /// </summary>
 public static class L
 {
-    public static Language Current { get; set; } = Language.Czech;
+    private const string ResourcePrefix = "NasControl.Languages.";
 
-    private static string T(string cs, string en, string sk) => Current switch
-    {
-        Language.English => en,
-        Language.Slovak => sk,
-        _ => cs,
-    };
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    /// <summary>"cs" / "en" / "sk"; anything else (null) follows the Windows UI language, English if unsupported.</summary>
-    public static Language FromCode(string? code) => code switch
+    private sealed record LanguageList(string Fallback, List<LanguageInfo> Languages);
+
+    private static readonly LanguageList List = ReadResource<LanguageList>("languages.json");
+
+    private static string _current = List.Fallback;
+    private static IReadOnlyDictionary<string, string> _texts = LoadDictionary(List.Fallback);
+
+    /// <summary>Supported languages in menu order.</summary>
+    public static IReadOnlyList<LanguageInfo> Languages => List.Languages;
+
+    /// <summary>Language used when the Windows UI language is not supported.</summary>
+    public static string FallbackCode => List.Fallback;
+
+    /// <summary>Code of the active language, e.g. "cs".</summary>
+    public static string Current
     {
-        "cs" => Language.Czech,
-        "en" => Language.English,
-        "sk" => Language.Slovak,
-        _ => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+        get => _current;
+        set
         {
-            "cs" => Language.Czech,
-            "sk" => Language.Slovak,
-            _ => Language.English,
-        },
-    };
+            if (!IsSupported(value))
+                throw new ArgumentException($"Unsupported language '{value}'.", nameof(value));
+            _texts = LoadDictionary(value);
+            _current = value;
+        }
+    }
 
-    public static string ToCode(Language language) => language switch
-    {
-        Language.English => "en",
-        Language.Slovak => "sk",
-        _ => "cs",
-    };
+    public static bool IsSupported(string? code) => List.Languages.Any(l => l.Code == code);
 
-    /// <summary>Language names are always shown in their own language.</summary>
-    public static string NativeName(Language language) => language switch
+    /// <summary>The saved code if supported, otherwise the Windows UI language if supported, otherwise the fallback.</summary>
+    public static string Resolve(string? savedCode)
     {
-        Language.English => "English",
-        Language.Slovak => "Slovenčina",
-        _ => "Čeština",
-    };
+        if (IsSupported(savedCode))
+            return savedCode!;
+        var windows = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        return IsSupported(windows) ? windows : List.Fallback;
+    }
+
+    /// <summary>Loads the dictionary of one language (public for tests).</summary>
+    public static IReadOnlyDictionary<string, string> LoadDictionary(string code) =>
+        ReadResource<Dictionary<string, string>>(code + ".json");
+
+    private static T ReadResource<T>(string name)
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourcePrefix + name)
+            ?? throw new InvalidOperationException($"Missing embedded resource {ResourcePrefix}{name}.");
+        return JsonSerializer.Deserialize<T>(stream, JsonOptions)
+            ?? throw new InvalidOperationException($"Empty resource {name}.");
+    }
+
+    /// <summary>Text for a key; a missing key shows as [key] so it is easy to spot.</summary>
+    public static string Get(string key) => _texts.TryGetValue(key, out var text) ? text : $"[{key}]";
+
+    private static string Text([CallerMemberName] string key = "") => Get(key);
+
+    /// <summary>Text with {placeholder} values filled in.</summary>
+    private static string Format(string key, params (string Name, object? Value)[] values)
+    {
+        var text = Get(key);
+        foreach (var (name, value) in values)
+            text = text.Replace("{" + name + "}", Convert.ToString(value, CultureInfo.CurrentCulture));
+        return text;
+    }
 
     // ------------------------------------------------------------ main window
 
-    public static string AppTitle => T("NAS Control – ovládání Synology NAS", "NAS Control – Synology NAS power control", "NAS Control – ovládanie Synology NAS");
+    public static string AppTitle => Text();
 
-    public static string Add => T("Přidat", "Add", "Pridať");
-    public static string AddMenu => T("&Přidat…", "&Add…", "&Pridať…");
-    public static string AddTip => T("Přidat novou stanici (Ins)", "Add a new station (Ins)", "Pridať novú stanicu (Ins)");
-    public static string Edit => T("Upravit", "Edit", "Upraviť");
-    public static string EditMenu => T("&Upravit…", "&Edit…", "&Upraviť…");
-    public static string EditTip => T("Upravit vybranou stanici (Enter)", "Edit the selected station (Enter)", "Upraviť vybranú stanicu (Enter)");
-    public static string Remove => T("Odebrat", "Remove", "Odobrať");
-    public static string RemoveMenu => T("&Odebrat", "&Remove", "&Odobrať");
-    public static string RemoveTip => T("Odebrat vybranou stanici (Del)", "Remove the selected station (Del)", "Odobrať vybranú stanicu (Del)");
-    public static string Wake => T("Zapnout", "Power on", "Zapnúť");
-    public static string WakeMenu => T("&Zapnout", "Power &on", "&Zapnúť");
-    public static string WakeTip => T("Probudit stanici přes Wake-on-LAN", "Wake the station with Wake-on-LAN", "Prebudiť stanicu cez Wake-on-LAN");
-    public static string Shutdown => T("Vypnout", "Shut down", "Vypnúť");
-    public static string ShutdownMenu => T("&Vypnout", "&Shut down", "&Vypnúť");
-    public static string ShutdownTip => T("Vypnout stanici přes DSM", "Shut the station down through DSM", "Vypnúť stanicu cez DSM");
-    public static string Refresh => T("Obnovit", "Refresh", "Obnoviť");
-    public static string RefreshMenu => T("O&bnovit stav", "Re&fresh state", "O&bnoviť stav");
-    public static string RefreshTip => T("Zjistit stav všech stanic (F5)", "Check the state of all stations (F5)", "Zistiť stav všetkých staníc (F5)");
+    public static string Add => Text();
+    public static string AddMenu => Text();
+    public static string AddTip => Text();
+    public static string Edit => Text();
+    public static string EditMenu => Text();
+    public static string EditTip => Text();
+    public static string Remove => Text();
+    public static string RemoveMenu => Text();
+    public static string RemoveTip => Text();
+    public static string Wake => Text();
+    public static string WakeMenu => Text();
+    public static string WakeTip => Text();
+    public static string Shutdown => Text();
+    public static string ShutdownMenu => Text();
+    public static string ShutdownTip => Text();
+    public static string Refresh => Text();
+    public static string RefreshMenu => Text();
+    public static string RefreshTip => Text();
 
-    public static string MenuStations => T("&Stanice", "&Stations", "&Stanice");
-    public static string MenuExit => T("&Konec", "E&xit", "&Koniec");
-    public static string MenuSettings => T("&Nastavení", "S&ettings", "&Nastavenia");
-    public static string MenuLanguage => T("&Jazyk", "&Language", "&Jazyk");
-    public static string MenuColumns => T("Zobrazené &sloupce", "Visible &columns", "Zobrazené &stĺpce");
-    public static string MenuConfirmWake => T("Potvrzovat &zapnutí", "Confirm power &on", "Potvrdzovať &zapnutie");
-    public static string MenuConfirmShutdown => T("Potvrzovat &vypnutí", "Confirm &shutdown", "Potvrdzovať &vypnutie");
+    public static string MenuStations => Text();
+    public static string MenuExit => Text();
+    public static string MenuSettings => Text();
+    public static string MenuLanguage => Text();
+    public static string MenuColumns => Text();
+    public static string MenuConfirmWake => Text();
+    public static string MenuConfirmShutdown => Text();
 
-    public static string ColState => T("Stav", "State", "Stav");
-    public static string ColName => T("Název", "Name", "Názov");
-    public static string ColAddress => T("Adresa DSM", "DSM address", "Adresa DSM");
-    public static string ColMac => T("MAC adresa", "MAC address", "MAC adresa");
-    public static string ColUser => T("Uživatel", "User", "Používateľ");
+    public static string ColState => Text();
+    public static string ColName => Text();
+    public static string ColAddress => Text();
+    public static string ColMac => Text();
+    public static string ColUser => Text();
 
-    public static string StateRunning => T("Běží", "Running", "Beží");
-    public static string StateTransitional => T("Startuje / vypíná se", "Starting / shutting down", "Štartuje / vypína sa");
-    public static string StateOff => T("Vypnutá", "Off", "Vypnutá");
-    public static string StateUnknown => T("Zjišťuji…", "Checking…", "Zisťujem…");
-    public static string NameNotResolved => T("název nelze přeložit", "name not resolved", "názov sa nedá preložiť");
-    public static string BusyWaking => T("Probouzím…", "Waking…", "Prebúdzam…");
-    public static string BusyShuttingDown => T("Vypínám…", "Shutting down…", "Vypínam…");
+    public static string StateRunning => Text();
+    public static string StateTransitional => Text();
+    public static string StateOff => Text();
+    public static string StateUnknown => Text();
+    public static string NameNotResolved => Text();
+    public static string BusyWaking => Text();
+    public static string BusyShuttingDown => Text();
 
-    public static string StatusChecking => T("Zjišťuji stav stanic…", "Checking stations…", "Zisťujem stav staníc…");
+    public static string StatusChecking => Text();
 
-    public static string StatusLastCheck(DateTime time, int running, int total, int intervalSeconds) => T(
-        $"Poslední kontrola: {time:HH:mm:ss}   ·   běží {running} z {total}   ·   obnovuje se každých {intervalSeconds} s",
-        $"Last check: {time:HH:mm:ss}   ·   {running} of {total} running   ·   refreshed every {intervalSeconds} s",
-        $"Posledná kontrola: {time:HH:mm:ss}   ·   beží {running} z {total}   ·   obnovuje sa každých {intervalSeconds} s");
+    public static string StatusLastCheck(DateTime time, int running, int total, int intervalSeconds) =>
+        Format(nameof(StatusLastCheck), ("time", time.ToString("HH:mm:ss")), ("running", running), ("total", total), ("interval", intervalSeconds));
 
-    public static string ConfigBroken(string backup) => T(
-        $"Konfigurační soubor byl poškozený a nešel načíst.\nByl přejmenován na:\n{backup}",
-        $"The configuration file was damaged and could not be loaded.\nIt was renamed to:\n{backup}",
-        $"Konfiguračný súbor bol poškodený a nedal sa načítať.\nBol premenovaný na:\n{backup}");
+    public static string ConfigBroken(string backup) => Format(nameof(ConfigBroken), ("path", backup));
+    public static string ConfigLoadFailed(string message) => Format(nameof(ConfigLoadFailed), ("message", message));
+    public static string ConfigSaveFailed(string path, string message) => Format(nameof(ConfigSaveFailed), ("path", path), ("message", message));
 
-    public static string ConfigLoadFailed(string message) => T(
-        $"Konfiguraci se nepodařilo načíst:\n{message}",
-        $"The configuration could not be loaded:\n{message}",
-        $"Konfiguráciu sa nepodarilo načítať:\n{message}");
-
-    public static string ConfigSaveFailed(string path, string message) => T(
-        $"Konfiguraci se nepodařilo uložit do\n{path}\n\n{message}",
-        $"The configuration could not be saved to\n{path}\n\n{message}",
-        $"Konfiguráciu sa nepodarilo uložiť do\n{path}\n\n{message}");
-
-    public static string RemoveCaption => T("Odebrat stanici", "Remove station", "Odobrať stanicu");
-
-    public static string ConfirmRemove(string name) => T(
-        $"Odebrat stanici „{name}“ ze seznamu?\n\nNAS samotný zůstane beze změny.",
-        $"Remove station \"{name}\" from the list?\n\nThe NAS itself is not changed.",
-        $"Odobrať stanicu „{name}“ zo zoznamu?\n\nSamotný NAS zostane bez zmeny.");
+    public static string RemoveCaption => Text();
+    public static string ConfirmRemove(string name) => Format(nameof(ConfirmRemove), ("name", name));
 
     // ------------------------------------------------------------ wake
 
-    public static string WakeCaption => T("Zapnout NAS", "Power on NAS", "Zapnúť NAS");
+    public static string WakeCaption => Text();
+    public static string NoMac(string name) => Format(nameof(NoMac), ("name", name));
 
-    public static string NoMac(string name) => T(
-        $"Stanice „{name}“ nemá vyplněnou MAC adresu.\nDoplňte ji v úpravě stanice.",
-        $"Station \"{name}\" has no MAC address.\nAdd it in the station settings.",
-        $"Stanica „{name}“ nemá vyplnenú MAC adresu.\nDoplňte ju v úprave stanice.");
+    public static string ConfirmWake(string name, string broadcast, int port, string mac, bool alreadyRunning) =>
+        Format(nameof(ConfirmWake), ("name", name), ("broadcast", broadcast), ("port", port), ("mac", mac))
+        + (alreadyRunning ? "\n\n" + Get("ConfirmWakeAlreadyRunning") : "");
 
-    public static string ConfirmWake(string name, string broadcast, int port, string mac, bool alreadyRunning) => T(
-        $"Zapnout stanici „{name}“?\n\nNa adresu {broadcast} (UDP port {port}) se odešle paket Wake-on-LAN pro MAC {mac}."
-            + (alreadyRunning ? "\n\nPozor: stanice podle posledního zjištění už běží." : ""),
-        $"Power on station \"{name}\"?\n\nA Wake-on-LAN packet for MAC {mac} will be sent to {broadcast} (UDP port {port})."
-            + (alreadyRunning ? "\n\nNote: according to the last check the station is already running." : ""),
-        $"Zapnúť stanicu „{name}“?\n\nNa adresu {broadcast} (UDP port {port}) sa odošle paket Wake-on-LAN pre MAC {mac}."
-            + (alreadyRunning ? "\n\nPozor: stanica podľa poslednej kontroly už beží." : ""));
-
-    public static string WakeSent(string name) => T(
-        $"Paket Wake-on-LAN odeslán na {name}. Start NAS trvá obvykle 1–3 minuty.",
-        $"Wake-on-LAN packet sent to {name}. A NAS usually takes 1–3 minutes to start.",
-        $"Paket Wake-on-LAN odoslaný na {name}. Štart NAS trvá zvyčajne 1–3 minúty.");
-
-    public static string WakeFailed(string message) => T(
-        $"Paket Wake-on-LAN se nepodařilo odeslat:\n{message}",
-        $"The Wake-on-LAN packet could not be sent:\n{message}",
-        $"Paket Wake-on-LAN sa nepodarilo odoslať:\n{message}");
+    public static string WakeSent(string name) => Format(nameof(WakeSent), ("name", name));
+    public static string WakeFailed(string message) => Format(nameof(WakeFailed), ("message", message));
 
     // ------------------------------------------------------------ shutdown
 
-    public static string ShutdownCaption => T("Vypnout NAS", "Shut down NAS", "Vypnúť NAS");
-
-    public static string NoUser(string name) => T(
-        $"Stanice „{name}“ nemá vyplněného uživatele.\nDoplňte účet DSM (člen skupiny administrators) v úpravě stanice.",
-        $"Station \"{name}\" has no user.\nAdd a DSM account (member of the administrators group) in the station settings.",
-        $"Stanica „{name}“ nemá vyplneného používateľa.\nDoplňte účet DSM (člen skupiny administrators) v úprave stanice.");
-
-    public static string ConfirmShutdown(string name, string host) => T(
-        $"Opravdu vypnout stanici „{name}“ ({host})?\n\nVšechny služby NAS se ukončí a připojení k němu se přeruší.",
-        $"Really shut down station \"{name}\" ({host})?\n\nAll NAS services will stop and connections to it will be dropped.",
-        $"Naozaj vypnúť stanicu „{name}“ ({host})?\n\nVšetky služby NAS sa ukončia a pripojenia k nemu sa prerušia.");
-
-    public static string PasswordUndecryptable => T(
-        "Uložené heslo nejde dešifrovat (konfigurace byla nejspíš vytvořena jiným uživatelem Windows nebo na jiném počítači).\n\nZadejte heslo znovu v úpravě stanice.",
-        "The stored password cannot be decrypted (the configuration was probably created by another Windows user or on another PC).\n\nEnter the password again in the station settings.",
-        "Uložené heslo sa nedá dešifrovať (konfiguráciu zrejme vytvoril iný používateľ Windows alebo bola vytvorená na inom počítači).\n\nZadajte heslo znova v úprave stanice.");
-
-    public static string PasswordTitle => T("Heslo k DSM", "DSM password", "Heslo k DSM");
-
-    public static string PasswordPrompt(string user, string name) => T(
-        $"Heslo účtu „{user}“ na stanici „{name}“:",
-        $"Password of account \"{user}\" on station \"{name}\":",
-        $"Heslo účtu „{user}“ na stanici „{name}“:");
-
-    public static string OtpTitle => T("Dvoufázové ověření", "2-step verification", "Dvojstupňové overenie");
-
-    public static string OtpPrompt(string user) => T(
-        $"Účet „{user}“ má zapnuté dvoufázové ověření.\nZadejte šestimístný kód z ověřovací aplikace:",
-        $"Account \"{user}\" has 2-step verification enabled.\nEnter the 6-digit code from your authenticator app:",
-        $"Účet „{user}“ má zapnuté dvojstupňové overenie.\nZadajte šesťmiestny kód z overovacej aplikácie:");
-
-    public static string ShutdownStatus(string name) => T(
-        $"Stanice {name} se vypíná.",
-        $"Station {name} is shutting down.",
-        $"Stanica {name} sa vypína.");
-
-    public static string ShutdownConfirmed(string name) => T(
-        $"Stanice „{name}“ potvrdila vypnutí. Vypínání trvá obvykle 1–2 minuty.",
-        $"Station \"{name}\" confirmed the shutdown. It usually takes 1–2 minutes.",
-        $"Stanica „{name}“ potvrdila vypnutie. Vypínanie trvá zvyčajne 1–2 minúty.");
-
-    public static string ShutdownUnconfirmed(string name) => T(
-        $"Příkaz k vypnutí byl odeslán, stanice „{name}“ ale neodpověděla.\nVypínání nejspíš už probíhá – sledujte stav v seznamu.",
-        $"The shutdown command was sent but station \"{name}\" did not answer.\nIt is most likely shutting down already – watch the state in the list.",
-        $"Príkaz na vypnutie bol odoslaný, stanica „{name}“ však neodpovedala.\nVypínanie už zrejme prebieha – sledujte stav v zozname.");
-
-    public static string ShutdownFailed(string name, string detail) => T(
-        $"Stanici „{name}“ se nepodařilo vypnout.\n\n{detail}",
-        $"Station \"{name}\" could not be shut down.\n\n{detail}",
-        $"Stanicu „{name}“ sa nepodarilo vypnúť.\n\n{detail}");
-
-    public static string HttpStatus(string server, int code) => T(
-        $"Server {server} vrátil HTTP {code}. Zkontrolujte port a HTTPS.",
-        $"Server {server} returned HTTP {code}. Check the port and HTTPS setting.",
-        $"Server {server} vrátil HTTP {code}. Skontrolujte port a HTTPS.");
-
-    public static string CannotConnect(string server, string detail) => T(
-        $"Nelze se připojit k DSM na {server}.\n({detail})",
-        $"Cannot connect to DSM at {server}.\n({detail})",
-        $"Nedá sa pripojiť k DSM na {server}.\n({detail})");
-
-    public static string Timeout(string server) => T(
-        $"DSM na {server} neodpověděl včas.",
-        $"DSM at {server} did not answer in time.",
-        $"DSM na {server} neodpovedal včas.");
+    public static string ShutdownCaption => Text();
+    public static string NoUser(string name) => Format(nameof(NoUser), ("name", name));
+    public static string ConfirmShutdown(string name, string host) => Format(nameof(ConfirmShutdown), ("name", name), ("host", host));
+    public static string PasswordUndecryptable => Text();
+    public static string PasswordTitle => Text();
+    public static string PasswordPrompt(string user, string name) => Format(nameof(PasswordPrompt), ("user", user), ("name", name));
+    public static string OtpTitle => Text();
+    public static string OtpPrompt(string user) => Format(nameof(OtpPrompt), ("user", user));
+    public static string ShutdownStatus(string name) => Format(nameof(ShutdownStatus), ("name", name));
+    public static string ShutdownConfirmed(string name) => Format(nameof(ShutdownConfirmed), ("name", name));
+    public static string ShutdownUnconfirmed(string name) => Format(nameof(ShutdownUnconfirmed), ("name", name));
+    public static string ShutdownFailed(string name, string detail) => Format(nameof(ShutdownFailed), ("name", name), ("detail", detail));
+    public static string HttpStatus(string server, int code) => Format(nameof(HttpStatus), ("server", server), ("code", code));
+    public static string CannotConnect(string server, string detail) => Format(nameof(CannotConnect), ("server", server), ("detail", detail));
+    public static string Timeout(string server) => Format(nameof(Timeout), ("server", server));
 
     // ------------------------------------------------------------ common
 
-    public static string ErrorCaption => T("Chyba", "Error", "Chyba");
-    public static string WarningCaption => T("Upozornění", "Warning", "Upozornenie");
-    public static string UnexpectedError => T("Neočekávaná chyba", "Unexpected error", "Neočakávaná chyba");
-    public static string Ok => "OK";
-    public static string Cancel => T("Zrušit", "Cancel", "Zrušiť");
-    public static string Save => T("Uložit", "Save", "Uložiť");
+    public static string ErrorCaption => Text();
+    public static string WarningCaption => Text();
+    public static string UnexpectedError => Text();
+    public static string Ok => Text();
+    public static string Cancel => Text();
+    public static string Save => Text();
 
     // ------------------------------------------------------------ station dialog
 
-    public static string EditAddTitle => T("Přidat stanici", "Add station", "Pridať stanicu");
-    public static string EditEditTitle(string name) => T($"Upravit stanici – {name}", $"Edit station – {name}", $"Upraviť stanicu – {name}");
-    public static string FieldName => T("Název:", "Name:", "Názov:");
-    public static string FieldHost => T("IP adresa / hostname:", "IP address / hostname:", "IP adresa / hostname:");
-    public static string FieldPort => T("Port DSM:", "DSM port:", "Port DSM:");
-    public static string UseHttps => T("Použít HTTPS", "Use HTTPS", "Použiť HTTPS");
-    public static string FieldMac => T("MAC adresa:", "MAC address:", "MAC adresa:");
-    public static string MacPlaceholder => T("např. 00:11:32:AB:CD:EF", "e.g. 00:11:32:AB:CD:EF", "napr. 00:11:32:AB:CD:EF");
-    public static string FieldBroadcast => T("Broadcast adresa:", "Broadcast address:", "Broadcast adresa:");
-
-    public static string BroadcastHint => T(
-        "Pro Wake-on-LAN. Nejspolehlivější je adresa sítě NAS, např. 192.168.1.255.",
-        "For Wake-on-LAN. The NAS subnet broadcast (e.g. 192.168.1.255) is the most reliable.",
-        "Pre Wake-on-LAN. Najspoľahlivejšia je adresa siete NAS, napr. 192.168.1.255.");
-
-    public static string FieldUser => T("Uživatel:", "User:", "Používateľ:");
-    public static string FieldPassword => T("Heslo:", "Password:", "Heslo:");
-    public static string PasswordStoredPlaceholder => T("(uloženo – ponechte prázdné)", "(stored – leave empty)", "(uložené – nechajte prázdne)");
-    public static string ClearPassword => T("Smazat uložené heslo", "Delete stored password", "Vymazať uložené heslo");
-
-    public static string PasswordHint => T(
-        "Heslo se ukládá šifrovaně (Windows DPAPI). Bez uloženého hesla se aplikace zeptá při vypínání.",
-        "The password is stored encrypted (Windows DPAPI). Without a stored password the app asks at shutdown.",
-        "Heslo sa ukladá šifrovane (Windows DPAPI). Bez uloženého hesla sa aplikácia opýta pri vypínaní.");
-
-    public static string InvalidCaption => T("Neplatný údaj", "Invalid value", "Neplatný údaj");
-    public static string ErrName => T("Vyplňte název stanice.", "Enter the station name.", "Vyplňte názov stanice.");
-
-    public static string ErrHost => T(
-        "Vyplňte platnou IP adresu nebo hostname (bez http:// a bez portu).",
-        "Enter a valid IP address or hostname (without http:// and without the port).",
-        "Vyplňte platnú IP adresu alebo hostname (bez http:// a bez portu).");
-
-    public static string ErrMac => T(
-        "MAC adresa musí mít 12 šestnáctkových číslic, např. 00:11:32:AB:CD:EF.",
-        "The MAC address must have 12 hex digits, e.g. 00:11:32:AB:CD:EF.",
-        "MAC adresa musí mať 12 šestnástkových číslic, napr. 00:11:32:AB:CD:EF.");
-
-    public static string ErrBroadcast => T(
-        "Broadcast adresa musí být IPv4 adresa, např. 192.168.1.255.",
-        "The broadcast address must be an IPv4 address, e.g. 192.168.1.255.",
-        "Broadcast adresa musí byť IPv4 adresa, napr. 192.168.1.255.");
+    public static string EditAddTitle => Text();
+    public static string EditEditTitle(string name) => Format(nameof(EditEditTitle), ("name", name));
+    public static string FieldName => Text();
+    public static string FieldHost => Text();
+    public static string FieldPort => Text();
+    public static string UseHttps => Text();
+    public static string FieldMac => Text();
+    public static string MacPlaceholder => Text();
+    public static string FieldBroadcast => Text();
+    public static string BroadcastHint => Text();
+    public static string FieldUser => Text();
+    public static string FieldPassword => Text();
+    public static string PasswordStoredPlaceholder => Text();
+    public static string ClearPassword => Text();
+    public static string PasswordHint => Text();
+    public static string InvalidCaption => Text();
+    public static string ErrName => Text();
+    public static string ErrHost => Text();
+    public static string ErrMac => Text();
+    public static string ErrBroadcast => Text();
 
     // ------------------------------------------------------------ DSM errors
 
-    public static string DsmNoSid => T(
-        "DSM potvrdil přihlášení, ale nevrátil ID relace.",
-        "DSM accepted the login but returned no session id.",
-        "DSM potvrdil prihlásenie, ale nevrátil ID relácie.");
+    public static string DsmNoSid => Text();
+    public static string DsmNotDsm => Text();
 
-    public static string DsmNotDsm => T(
-        "Server neodpověděl jako DSM Web API (zkontrolujte adresu, port a HTTPS).",
-        "The server did not answer like the DSM Web API (check address, port and HTTPS).",
-        "Server neodpovedal ako DSM Web API (skontrolujte adresu, port a HTTPS).");
-
+    /// <summary>Keys DsmLoginError.400 … .407 and DsmLoginError.PasswordExpired (408–410).</summary>
     public static string DsmLoginError(int? code) => code switch
     {
-        400 => T("Nesprávné uživatelské jméno nebo heslo.",
-                 "Wrong user name or password.",
-                 "Nesprávne používateľské meno alebo heslo."),
-        401 => T("Účet je zakázaný.",
-                 "The account is disabled.",
-                 "Účet je zakázaný."),
-        402 => T("Účet nemá oprávnění k přihlášení.",
-                 "The account is not permitted to log in.",
-                 "Účet nemá oprávnenie na prihlásenie."),
-        403 => T("Účet má zapnuté dvoufázové ověření – je potřeba ověřovací kód.",
-                 "The account has 2-step verification enabled – a verification code is required.",
-                 "Účet má zapnuté dvojstupňové overenie – je potrebný overovací kód."),
-        404 => T("Ověřovací kód dvoufázového ověření nebyl přijat (neplatný nebo prošlý kód).",
-                 "The 2-step verification code was rejected (invalid or expired).",
-                 "Overovací kód dvojstupňového overenia nebol prijatý (neplatný alebo exspirovaný kód)."),
-        406 => T("Účet musí mít nastavené dvoufázové ověření. Nastavte ho v DSM.",
-                 "The account must have 2-step verification set up. Set it up in DSM.",
-                 "Účet musí mať nastavené dvojstupňové overenie. Nastavte ho v DSM."),
-        407 => T("IP adresa tohoto počítače je na NAS zablokovaná (automatické blokování po neúspěšných přihlášeních).",
-                 "This PC's IP address is blocked on the NAS (auto block after failed logins).",
-                 "IP adresa tohto počítača je na NAS zablokovaná (automatické blokovanie po neúspešných prihláseniach)."),
-        408 or 409 or 410 => T("Platnost hesla vypršela nebo je nutné heslo změnit. Přihlaste se do DSM v prohlížeči a heslo změňte.",
-                 "The password expired or must be changed. Log in to DSM in a browser and change it.",
-                 "Platnosť hesla vypršala alebo je potrebné heslo zmeniť. Prihláste sa do DSM v prehliadači a heslo zmeňte."),
+        400 or 401 or 402 or 403 or 404 or 406 or 407 => Get($"DsmLoginError.{code}"),
+        408 or 409 or 410 => Get("DsmLoginError.PasswordExpired"),
         _ => DsmCommonError(code),
     };
 
+    /// <summary>Key DsmShutdownError.105.</summary>
     public static string DsmShutdownError(int? code) => code switch
     {
-        105 => T("Účet nemá oprávnění vypnout NAS. Vypnout může jen člen skupiny administrators.",
-                 "The account may not shut down the NAS. Only members of the administrators group can.",
-                 "Účet nemá oprávnenie vypnúť NAS. Vypnúť ho môže iba člen skupiny administrators."),
+        105 => Get("DsmShutdownError.105"),
         _ => DsmCommonError(code),
     };
 
+    /// <summary>Keys DsmError.100 … .107, .119, DsmErrorNoCode and DsmErrorOther.</summary>
     public static string DsmCommonError(int? code) => code switch
     {
-        null => T("DSM vrátil chybu bez kódu.", "DSM returned an error without a code.", "DSM vrátil chybu bez kódu."),
-        100 => T("Neznámá chyba DSM (kód 100).", "Unknown DSM error (code 100).", "Neznáma chyba DSM (kód 100)."),
-        101 => T("DSM odmítl požadavek: neplatný parametr (kód 101).", "DSM rejected the request: invalid parameter (code 101).", "DSM odmietol požiadavku: neplatný parameter (kód 101)."),
-        102 => T("Požadované API na tomto NAS neexistuje (kód 102).", "The requested API does not exist on this NAS (code 102).", "Požadované API na tomto NAS neexistuje (kód 102)."),
-        103 => T("Požadovaná metoda API neexistuje (kód 103).", "The requested API method does not exist (code 103).", "Požadovaná metóda API neexistuje (kód 103)."),
-        104 => T("Tato verze API není na NAS podporovaná (kód 104).", "This API version is not supported by the NAS (code 104).", "Táto verzia API nie je na NAS podporovaná (kód 104)."),
-        105 => T("Účet nemá oprávnění k této operaci (kód 105).", "The account lacks permission for this operation (code 105).", "Účet nemá oprávnenie na túto operáciu (kód 105)."),
-        106 => T("Relace vypršela (kód 106). Zkuste to znovu.", "The session timed out (code 106). Try again.", "Relácia vypršala (kód 106). Skúste to znova."),
-        107 => T("Relace byla přerušena jiným přihlášením (kód 107).", "The session was interrupted by another login (code 107).", "Relácia bola prerušená iným prihlásením (kód 107)."),
-        119 => T("Neplatné ID relace (kód 119). Zkuste to znovu.", "Invalid session id (code 119). Try again.", "Neplatné ID relácie (kód 119). Skúste to znova."),
-        _ => T($"DSM vrátil chybu s kódem {code}.", $"DSM returned error code {code}.", $"DSM vrátil chybu s kódom {code}."),
+        null => Get("DsmErrorNoCode"),
+        100 or 101 or 102 or 103 or 104 or 105 or 106 or 107 or 119 => Get($"DsmError.{code}"),
+        _ => Format("DsmErrorOther", ("code", code)),
     };
 }
