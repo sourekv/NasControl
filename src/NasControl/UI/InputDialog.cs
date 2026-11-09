@@ -1,3 +1,5 @@
+using NasControl.Localization;
+
 namespace NasControl.UI;
 
 /// <summary>Small modal prompt for one value (one-off password, 2FA code).</summary>
@@ -30,8 +32,8 @@ public sealed class InputDialog : Form
         _input = new TextBox { Width = 340, UseSystemPasswordChar = secret };
         layout.Controls.Add(_input);
 
-        var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true };
-        var cancel = new Button { Text = "Zrušit", DialogResult = DialogResult.Cancel, AutoSize = true };
+        var ok = new Button { Text = L.Ok, DialogResult = DialogResult.OK, AutoSize = true };
+        var cancel = new Button { Text = L.Cancel, DialogResult = DialogResult.Cancel, AutoSize = true };
         var buttons = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.RightToLeft,

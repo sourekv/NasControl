@@ -36,5 +36,12 @@ public sealed class NasStation
 public sealed class AppConfig
 {
     public int Version { get; set; } = 1;
+
+    /// <summary>"cs" or "en"; null = follow the Windows UI language.</summary>
+    public string? Language { get; set; }
+
+    public bool ConfirmWake { get; set; } = true;
+    public bool ConfirmShutdown { get; set; } = true;
+
     public List<NasStation> Stations { get; set; } = new();
 }

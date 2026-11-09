@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Net;
 using System.Security.Cryptography;
+using NasControl.Localization;
 using NasControl.Models;
 using NasControl.Services;
 
@@ -8,39 +9,90 @@ namespace NasControl.UI;
 
 public sealed class MainForm : Form
 {
+    private enum BusyKind { Waking, ShuttingDown }
+
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(15);
 
     private readonly ListView _list;
     private readonly ImageList _stateImages = new() { ColorDepth = ColorDepth.Depth32Bit };
+
+    // Toolbar
     private readonly ToolStripButton _btnAdd, _btnEdit, _btnRemove, _btnWake, _btnShutdown, _btnRefresh;
-    private readonly ToolStripMenuItem _miEdit, _miRemove, _miWake, _miShutdown;
+
+    // Menu bar
+    private readonly ToolStripMenuItem _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuExit;
+    private readonly ToolStripMenuItem _mnuSettings, _mnuLanguage, _mnuConfirmWake, _mnuConfirmShutdown;
+    private readonly Dictionary<Language, ToolStripMenuItem> _mnuLanguages = new();
+
+    // List context menu
+    private readonly ToolStripMenuItem _ctxAdd, _ctxEdit, _ctxRemove, _ctxWake, _ctxShutdown;
+
     private readonly ToolStripStatusLabel _statusText = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly CancellationTokenSource _closing = new();
 
     private readonly Dictionary<Guid, ProbeResult> _states = new();
-    private readonly Dictionary<Guid, string> _busy = new();
+    private readonly Dictionary<Guid, BusyKind> _busy = new();
     private AppConfig _config = new();
     private bool _refreshing;
+
+    /// <summary>Rebuilds the status bar text in the current language.</summary>
+    private Func<string> _status = () => "";
 
     public MainForm()
     {
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text = "NAS Control – ovládání Synology NAS";
         ClientSize = new Size(760, 380);
         MinimumSize = new Size(560, 260);
         StartPosition = FormStartPosition.CenterScreen;
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { /* keep default */ }
 
+        // --- menu bar
+        _mnuAdd = new ToolStripMenuItem("", null, (_, _) => OnAdd());
+        _mnuEdit = new ToolStripMenuItem("", null, (_, _) => OnEdit());
+        _mnuRemove = new ToolStripMenuItem("", null, (_, _) => OnRemove());
+        _mnuWake = new ToolStripMenuItem("", null, (_, _) => OnWake());
+        _mnuShutdown = new ToolStripMenuItem("", null, (_, _) => OnShutdown());
+        _mnuRefresh = new ToolStripMenuItem("", null, (_, _) => OnRefreshClick()) { ShortcutKeyDisplayString = "F5" };
+        _mnuExit = new ToolStripMenuItem("", null, (_, _) => Close());
+        _mnuStations = new ToolStripMenuItem();
+        _mnuStations.DropDownItems.AddRange(new ToolStripItem[]
+        {
+            _mnuAdd, _mnuEdit, _mnuRemove, new ToolStripSeparator(),
+            _mnuWake, _mnuShutdown, new ToolStripSeparator(),
+            _mnuRefresh, new ToolStripSeparator(), _mnuExit,
+        });
+        _mnuStations.DropDownOpening += (_, _) => UpdateButtons();
+
+        _mnuLanguage = new ToolStripMenuItem();
+        foreach (var language in Enum.GetValues<Language>())
+        {
+            var item = new ToolStripMenuItem(L.NativeName(language), null, (_, _) => SetLanguage(language));
+            _mnuLanguages[language] = item;
+            _mnuLanguage.DropDownItems.Add(item);
+        }
+        _mnuConfirmWake = new ToolStripMenuItem("", null, (_, _) => ToggleConfirm(wake: true));
+        _mnuConfirmShutdown = new ToolStripMenuItem("", null, (_, _) => ToggleConfirm(wake: false));
+        _mnuSettings = new ToolStripMenuItem();
+        _mnuSettings.DropDownItems.AddRange(new ToolStripItem[]
+        {
+            _mnuLanguage, new ToolStripSeparator(), _mnuConfirmWake, _mnuConfirmShutdown,
+        });
+
+        var menuBar = new MenuStrip();
+        menuBar.Items.AddRange(new ToolStripItem[] { _mnuStations, _mnuSettings });
+        MainMenuStrip = menuBar;
+
+        // --- toolbar
         var tools = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(6, 2, 6, 2) };
-        _btnAdd = Button("Přidat", "Přidat novou stanici (Ins)", OnAdd);
-        _btnEdit = Button("Upravit", "Upravit vybranou stanici (Enter)", OnEdit);
-        _btnRemove = Button("Odebrat", "Odebrat vybranou stanici (Del)", OnRemove);
-        _btnWake = Button("Zapnout", "Probudit stanici přes Wake-on-LAN", OnWake);
-        _btnShutdown = Button("Vypnout", "Vypnout stanici přes DSM", OnShutdown);
-        _btnRefresh = Button("Obnovit", "Zjistit stav všech stanic (F5)", OnRefreshClick);
+        _btnAdd = Button(OnAdd);
+        _btnEdit = Button(OnEdit);
+        _btnRemove = Button(OnRemove);
+        _btnWake = Button(OnWake);
+        _btnShutdown = Button(OnShutdown);
+        _btnRefresh = Button(OnRefreshClick);
         _btnWake.Font = new Font(_btnWake.Font, FontStyle.Bold);
         _btnShutdown.Font = new Font(_btnShutdown.Font, FontStyle.Bold);
         tools.Items.AddRange(new ToolStripItem[]
@@ -49,6 +101,7 @@ public sealed class MainForm : Form
             _btnWake, _btnShutdown, new ToolStripSeparator(), _btnRefresh,
         });
 
+        // --- list
         _list = new ListView
         {
             Dock = DockStyle.Fill,
@@ -58,31 +111,30 @@ public sealed class MainForm : Form
             HideSelection = false,
             SmallImageList = _stateImages,
         };
-        _list.Columns.Add("Stav");
-        _list.Columns.Add("Název");
-        _list.Columns.Add("Adresa DSM");
-        _list.Columns.Add("MAC adresa");
-        _list.Columns.Add("Uživatel");
+        for (var i = 0; i < 5; i++)
+            _list.Columns.Add("");
         _list.SelectedIndexChanged += (_, _) => UpdateButtons();
         _list.DoubleClick += (_, _) => OnEdit();
 
-        var menu = new ContextMenuStrip();
-        _miWake = new ToolStripMenuItem("Zapnout", null, (_, _) => OnWake());
-        _miShutdown = new ToolStripMenuItem("Vypnout", null, (_, _) => OnShutdown());
-        _miEdit = new ToolStripMenuItem("Upravit…", null, (_, _) => OnEdit());
-        _miRemove = new ToolStripMenuItem("Odebrat", null, (_, _) => OnRemove());
-        menu.Items.AddRange(new ToolStripItem[]
+        _ctxWake = new ToolStripMenuItem("", null, (_, _) => OnWake());
+        _ctxShutdown = new ToolStripMenuItem("", null, (_, _) => OnShutdown());
+        _ctxEdit = new ToolStripMenuItem("", null, (_, _) => OnEdit());
+        _ctxRemove = new ToolStripMenuItem("", null, (_, _) => OnRemove());
+        _ctxAdd = new ToolStripMenuItem("", null, (_, _) => OnAdd());
+        var context = new ContextMenuStrip();
+        context.Items.AddRange(new ToolStripItem[]
         {
-            _miWake, _miShutdown, new ToolStripSeparator(), _miEdit, _miRemove,
-            new ToolStripSeparator(), new ToolStripMenuItem("Přidat…", null, (_, _) => OnAdd()),
+            _ctxWake, _ctxShutdown, new ToolStripSeparator(), _ctxEdit, _ctxRemove, new ToolStripSeparator(), _ctxAdd,
         });
-        _list.ContextMenuStrip = menu;
+        _list.ContextMenuStrip = context;
 
         var status = new StatusStrip();
         status.Items.Add(_statusText);
 
+        // Dock order: last added is docked first (top-most).
         Controls.Add(_list);
         Controls.Add(tools);
+        Controls.Add(menuBar);
         Controls.Add(status);
         KeyPreview = true;
 
@@ -93,9 +145,9 @@ public sealed class MainForm : Form
         PerformLayout();
     }
 
-    private ToolStripButton Button(string text, string tip, Action onClick)
+    private ToolStripButton Button(Action onClick)
     {
-        var b = new ToolStripButton(text) { ToolTipText = tip, DisplayStyle = ToolStripItemDisplayStyle.Text, Padding = new Padding(6, 2, 6, 2) };
+        var b = new ToolStripButton { DisplayStyle = ToolStripItemDisplayStyle.Text, Padding = new Padding(6, 2, 6, 2) };
         b.Click += (_, _) => onClick();
         return b;
     }
@@ -108,21 +160,27 @@ public sealed class MainForm : Form
         for (var i = 0; i < widths.Length; i++)
             _list.Columns[i].Width = LogicalToDeviceUnits(widths[i]);
 
+        string? warning = null;
         try
         {
             _config = ConfigStore.Load(out var broken);
+            L.Current = L.FromCode(_config.Language);
             if (broken is not null)
-                ShowWarning($"Konfigurační soubor byl poškozený a nešel načíst.\nByl přejmenován na:\n{broken}");
+                warning = L.ConfigBroken(broken);
         }
         catch (Exception ex)
         {
-            ShowError($"Konfiguraci se nepodařilo načíst:\n{ex.Message}");
+            L.Current = L.FromCode(null);
+            warning = L.ConfigLoadFailed(ex.Message);
         }
 
+        ApplyTexts();
         RebuildList();
         if (_list.Items.Count > 0)
             _list.Items[0].Selected = true;
         UpdateButtons();
+        if (warning is not null)
+            ShowWarning(warning);
         _timer.Start();
         _ = RefreshStatesAsync();
     }
@@ -150,6 +208,88 @@ public sealed class MainForm : Form
             case Keys.Enter when _list.Focused: OnEdit(); return true;
         }
         return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    // ---------------------------------------------------------------- language & settings
+
+    /// <summary>Puts the current-language texts on every control. Safe to call any time.</summary>
+    private void ApplyTexts()
+    {
+        Text = L.AppTitle;
+
+        SetButton(_btnAdd, L.Add, L.AddTip);
+        SetButton(_btnEdit, L.Edit, L.EditTip);
+        SetButton(_btnRemove, L.Remove, L.RemoveTip);
+        SetButton(_btnWake, L.Wake, L.WakeTip);
+        SetButton(_btnShutdown, L.Shutdown, L.ShutdownTip);
+        SetButton(_btnRefresh, L.Refresh, L.RefreshTip);
+
+        _mnuStations.Text = L.MenuStations;
+        _mnuAdd.Text = L.AddMenu;
+        _mnuEdit.Text = L.EditMenu;
+        _mnuRemove.Text = L.RemoveMenu;
+        _mnuWake.Text = L.WakeMenu;
+        _mnuShutdown.Text = L.ShutdownMenu;
+        _mnuRefresh.Text = L.RefreshMenu;
+        _mnuExit.Text = L.MenuExit;
+        _mnuSettings.Text = L.MenuSettings;
+        _mnuLanguage.Text = L.MenuLanguage;
+        _mnuConfirmWake.Text = L.MenuConfirmWake;
+        _mnuConfirmShutdown.Text = L.MenuConfirmShutdown;
+        _mnuConfirmWake.Checked = _config.ConfirmWake;
+        _mnuConfirmShutdown.Checked = _config.ConfirmShutdown;
+        foreach (var (language, item) in _mnuLanguages)
+            item.Checked = language == L.Current;
+
+        _ctxWake.Text = L.WakeMenu;
+        _ctxShutdown.Text = L.ShutdownMenu;
+        _ctxEdit.Text = L.EditMenu;
+        _ctxRemove.Text = L.RemoveMenu;
+        _ctxAdd.Text = L.AddMenu;
+
+        _list.Columns[0].Text = L.ColState;
+        _list.Columns[1].Text = L.ColName;
+        _list.Columns[2].Text = L.ColAddress;
+        _list.Columns[3].Text = L.ColMac;
+        _list.Columns[4].Text = L.ColUser;
+
+        UpdateAllItems();
+        _statusText.Text = _status();
+    }
+
+    private static void SetButton(ToolStripButton button, string text, string tip)
+    {
+        button.Text = text;
+        button.ToolTipText = tip;
+    }
+
+    private void SetLanguage(Language language)
+    {
+        if (language == L.Current)
+            return;
+        var previous = _config.Language;
+        L.Current = language;
+        _config.Language = L.ToCode(language);
+        if (!SaveConfig())
+            _config.Language = previous; // keep the switch for this run only
+        ApplyTexts();
+    }
+
+    private void ToggleConfirm(bool wake)
+    {
+        if (wake)
+            _config.ConfirmWake = !_config.ConfirmWake;
+        else
+            _config.ConfirmShutdown = !_config.ConfirmShutdown;
+        SaveConfig();
+        _mnuConfirmWake.Checked = _config.ConfirmWake;
+        _mnuConfirmShutdown.Checked = _config.ConfirmShutdown;
+    }
+
+    private void SetStatus(Func<string> status)
+    {
+        _status = status;
+        _statusText.Text = status();
     }
 
     // ---------------------------------------------------------------- list
@@ -188,15 +328,15 @@ public sealed class MainForm : Form
         var state = _states.TryGetValue(s.Id, out var r) ? r : new ProbeResult(NasState.Unknown);
         var text = state.State switch
         {
-            NasState.Running => "Běží",
-            NasState.Transitional => "Startuje / vypíná se",
-            NasState.Off => "Vypnutá",
-            _ => "Zjišťuji…",
+            NasState.Running => L.StateRunning,
+            NasState.Transitional => L.StateTransitional,
+            NasState.Off => L.StateOff,
+            _ => L.StateUnknown,
         };
-        if (state.Detail is not null)
-            text += $" ({state.Detail})";
+        if (state.NameNotResolved)
+            text += $" ({L.NameNotResolved})";
         if (_busy.TryGetValue(s.Id, out var busy))
-            text = busy;
+            text = busy == BusyKind.Waking ? L.BusyWaking : L.BusyShuttingDown;
 
         item.ImageKey = state.State.ToString();
         item.SubItems[0].Text = text;
@@ -209,12 +349,11 @@ public sealed class MainForm : Form
     private void UpdateButtons()
     {
         var s = Selected;
-        var has = s is not null;
-        var busy = has && _busy.ContainsKey(s!.Id);
-        _btnEdit.Enabled = _miEdit.Enabled = has && !busy;
-        _btnRemove.Enabled = _miRemove.Enabled = has && !busy;
-        _btnWake.Enabled = _miWake.Enabled = has && !busy;
-        _btnShutdown.Enabled = _miShutdown.Enabled = has && !busy;
+        var usable = s is not null && !_busy.ContainsKey(s.Id);
+        _btnEdit.Enabled = _mnuEdit.Enabled = _ctxEdit.Enabled = usable;
+        _btnRemove.Enabled = _mnuRemove.Enabled = _ctxRemove.Enabled = usable;
+        _btnWake.Enabled = _mnuWake.Enabled = _ctxWake.Enabled = usable;
+        _btnShutdown.Enabled = _mnuShutdown.Enabled = _ctxShutdown.Enabled = usable;
     }
 
     private void BuildStateImages()
@@ -252,8 +391,9 @@ public sealed class MainForm : Form
         if (_refreshing || _closing.IsCancellationRequested)
             return;
         _refreshing = true;
-        _btnRefresh.Enabled = false;
-        _statusText.Text = "Zjišťuji stav stanic…";
+        _btnRefresh.Enabled = _mnuRefresh.Enabled = false;
+        var previousStatus = _status;
+        SetStatus(() => L.StatusChecking);
         try
         {
             var stations = _config.Stations.ToList();
@@ -264,8 +404,10 @@ public sealed class MainForm : Form
             foreach (var (id, result) in results)
                 _states[id] = result;
             UpdateAllItems();
+            var time = DateTime.Now;
             var running = results.Count(r => r.Item2.State == NasState.Running);
-            _statusText.Text = $"Poslední kontrola: {DateTime.Now:HH:mm:ss}   ·   běží {running} z {results.Length}   ·   obnovuje se každých {RefreshInterval.TotalSeconds:0} s";
+            var total = results.Length;
+            SetStatus(() => L.StatusLastCheck(time, running, total, (int)RefreshInterval.TotalSeconds));
         }
         catch (OperationCanceledException)
         {
@@ -275,7 +417,11 @@ public sealed class MainForm : Form
         {
             _refreshing = false;
             if (!IsDisposed)
-                _btnRefresh.Enabled = true;
+            {
+                _btnRefresh.Enabled = _mnuRefresh.Enabled = true;
+                if (_status() == L.StatusChecking)
+                    SetStatus(previousStatus);
+            }
         }
     }
 
@@ -292,6 +438,10 @@ public sealed class MainForm : Form
             RebuildList(dlg.Result.Id);
             _ = RefreshStatesAsync();
         }
+        else
+        {
+            _config.Stations.Remove(dlg.Result);
+        }
     }
 
     private void OnEdit()
@@ -304,9 +454,9 @@ public sealed class MainForm : Form
             return;
         var index = _config.Stations.IndexOf(s);
         _config.Stations[index] = dlg.Result;
-        _states.Remove(s.Id);
         if (SaveConfig())
         {
+            _states.Remove(s.Id);
             RebuildList(s.Id);
             _ = RefreshStatesAsync();
         }
@@ -321,7 +471,7 @@ public sealed class MainForm : Form
         var s = Selected;
         if (s is null || _busy.ContainsKey(s.Id))
             return;
-        if (!Confirm($"Odebrat stanici „{s.Name}“ ze seznamu?\n\nNAS samotný zůstane beze změny.", "Odebrat stanici", MessageBoxIcon.Question))
+        if (!Confirm(L.ConfirmRemove(s.Name), L.RemoveCaption, MessageBoxIcon.Question))
             return;
         var index = _config.Stations.IndexOf(s);
         _config.Stations.RemoveAt(index);
@@ -345,7 +495,7 @@ public sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            ShowError($"Konfiguraci se nepodařilo uložit do\n{ConfigStore.FilePath}\n\n{ex.Message}");
+            ShowError(L.ConfigSaveFailed(ConfigStore.FilePath, ex.Message));
             return false;
         }
     }
@@ -355,34 +505,34 @@ public sealed class MainForm : Form
     private async void OnWake()
     {
         var s = Selected;
-        if (s is null)
+        if (s is null || _busy.ContainsKey(s.Id))
             return;
         if (!WakeOnLan.TryParseMac(s.Mac, out var mac))
         {
-            ShowWarning($"Stanice „{s.Name}“ nemá vyplněnou MAC adresu.\nDoplňte ji v úpravě stanice.");
+            ShowWarning(L.NoMac(s.Name));
             return;
         }
         if (!IPAddress.TryParse(s.BroadcastAddress, out var broadcast))
             broadcast = IPAddress.Broadcast;
 
-        var already = _states.TryGetValue(s.Id, out var st) && st.State == NasState.Running
-            ? "\n\nPozor: stanice podle posledního zjištění už běží."
-            : "";
-        if (!Confirm($"Zapnout stanici „{s.Name}“?\n\nNa adresu {broadcast} (UDP port {WakeOnLan.Port}) se odešle paket Wake-on-LAN pro MAC {s.Mac}.{already}",
-                "Zapnout NAS", MessageBoxIcon.Question))
+        var alreadyRunning = _states.TryGetValue(s.Id, out var st) && st.State == NasState.Running;
+        if (_config.ConfirmWake &&
+            !Confirm(L.ConfirmWake(s.Name, broadcast.ToString(), WakeOnLan.Port, s.Mac, alreadyRunning), L.WakeCaption, MessageBoxIcon.Question))
             return;
 
         try
         {
             await WakeOnLan.SendAsync(mac, broadcast);
-            _busy[s.Id] = "Probouzím…";
+            _busy[s.Id] = BusyKind.Waking;
             UpdateAllItems();
-            _statusText.Text = $"Paket Wake-on-LAN odeslán na {s.Name}. Start NAS trvá obvykle 1–3 minuty.";
+            UpdateButtons();
+            var name = s.Name;
+            SetStatus(() => L.WakeSent(name));
             await Task.Delay(TimeSpan.FromSeconds(3));
         }
         catch (Exception ex)
         {
-            ShowError($"Paket Wake-on-LAN se nepodařilo odeslat:\n{ex.Message}");
+            ShowError(L.WakeFailed(ex.Message));
         }
         finally
         {
@@ -403,11 +553,11 @@ public sealed class MainForm : Form
             return;
         if (s.UserName.Length == 0)
         {
-            ShowWarning($"Stanice „{s.Name}“ nemá vyplněného uživatele.\nDoplňte účet DSM (člen skupiny administrators) v úpravě stanice.");
+            ShowWarning(L.NoUser(s.Name));
             return;
         }
-        if (!Confirm($"Opravdu vypnout stanici „{s.Name}“ ({s.Host})?\n\nVšechny služby NAS se ukončí a připojení k němu se přeruší.",
-                "Vypnout NAS", MessageBoxIcon.Warning))
+        if (_config.ConfirmShutdown &&
+            !Confirm(L.ConfirmShutdown(s.Name, s.Host), L.ShutdownCaption, MessageBoxIcon.Warning))
             return;
 
         string? password;
@@ -419,18 +569,18 @@ public sealed class MainForm : Form
             }
             catch (Exception ex) when (ex is CryptographicException or FormatException)
             {
-                ShowError("Uložené heslo nejde dešifrovat (konfigurace byla nejspíš vytvořena jiným uživatelem Windows nebo na jiném počítači).\n\nZadejte heslo znovu v úpravě stanice.");
+                ShowError(L.PasswordUndecryptable);
                 return;
             }
         }
         else
         {
-            password = InputDialog.Ask(this, "Heslo k DSM", $"Heslo účtu „{s.UserName}“ na stanici „{s.Name}“:", secret: true);
+            password = InputDialog.Ask(this, L.PasswordTitle, L.PasswordPrompt(s.UserName, s.Name), secret: true);
             if (password is null)
                 return;
         }
 
-        _busy[s.Id] = "Vypínám…";
+        _busy[s.Id] = BusyKind.ShuttingDown;
         UpdateAllItems();
         UpdateButtons();
         using var dsm = new DsmClient(s);
@@ -443,20 +593,18 @@ public sealed class MainForm : Form
             }
             catch (DsmException ex) when (ex.Code == 403)
             {
-                var otp = InputDialog.Ask(this, "Dvoufázové ověření",
-                    $"Účet „{s.UserName}“ má zapnuté dvoufázové ověření.\nZadejte šestimístný kód z ověřovací aplikace:", secret: false);
+                var otp = InputDialog.Ask(this, L.OtpTitle, L.OtpPrompt(s.UserName), secret: false);
                 if (otp is null)
                     return;
                 sid = await dsm.LoginAsync(s.UserName, password, otp.Trim(), _closing.Token);
             }
 
             var confirmed = await dsm.ShutdownAsync(sid, _closing.Token);
-            _statusText.Text = $"Stanice {s.Name} se vypíná.";
+            var name = s.Name;
+            SetStatus(() => L.ShutdownStatus(name));
             MessageBox.Show(this,
-                confirmed
-                    ? $"Stanice „{s.Name}“ potvrdila vypnutí. Vypínání trvá obvykle 1–2 minuty."
-                    : $"Příkaz k vypnutí byl odeslán, stanice „{s.Name}“ ale neodpověděla.\nVypínání nejspíš už probíhá – sledujte stav v seznamu.",
-                "Vypnout NAS", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                confirmed ? L.ShutdownConfirmed(s.Name) : L.ShutdownUnconfirmed(s.Name),
+                L.ShutdownCaption, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested)
         {
@@ -465,7 +613,7 @@ public sealed class MainForm : Form
         catch (Exception ex)
         {
             if (!IsDisposed)
-                ShowError($"Stanici „{s.Name}“ se nepodařilo vypnout.\n\n{Describe(ex, dsm.BaseUri)}");
+                ShowError(L.ShutdownFailed(s.Name, Describe(ex, dsm.BaseUri)));
         }
         finally
         {
@@ -479,15 +627,19 @@ public sealed class MainForm : Form
         _ = RefreshStatesAsync();
     }
 
-    private static string Describe(Exception ex, Uri baseUri) => ex switch
+    private static string Describe(Exception ex, Uri baseUri)
     {
-        DsmException d => d.Message,
-        InvalidDataException d => d.Message,
-        HttpRequestException { StatusCode: { } code } => $"Server {baseUri.GetLeftPart(UriPartial.Authority)} vrátil HTTP {(int)code}. Zkontrolujte port a HTTPS.",
-        HttpRequestException h => $"Nelze se připojit k DSM na {baseUri.GetLeftPart(UriPartial.Authority)}.\n({h.InnerException?.Message ?? h.Message})",
-        TaskCanceledException => $"DSM na {baseUri.GetLeftPart(UriPartial.Authority)} neodpověděl včas.",
-        _ => ex.Message,
-    };
+        var server = baseUri.GetLeftPart(UriPartial.Authority);
+        return ex switch
+        {
+            DsmException d => d.Message,
+            InvalidDataException d => d.Message,
+            HttpRequestException { StatusCode: { } code } => L.HttpStatus(server, (int)code),
+            HttpRequestException h => L.CannotConnect(server, h.InnerException?.Message ?? h.Message),
+            TaskCanceledException => L.Timeout(server),
+            _ => ex.Message,
+        };
+    }
 
     // ---------------------------------------------------------------- dialogs
 
@@ -495,8 +647,8 @@ public sealed class MainForm : Form
         MessageBox.Show(this, text, caption, MessageBoxButtons.YesNo, icon, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 
     private void ShowError(string text) =>
-        MessageBox.Show(this, text, "Chyba", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show(this, text, L.ErrorCaption, MessageBoxButtons.OK, MessageBoxIcon.Error);
 
     private void ShowWarning(string text) =>
-        MessageBox.Show(this, text, "Upozornění", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        MessageBox.Show(this, text, L.WarningCaption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
 }

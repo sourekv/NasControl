@@ -1,10 +1,11 @@
 using System.Net.Security;
 using System.Text.Json;
+using NasControl.Localization;
 using NasControl.Models;
 
 namespace NasControl.Services;
 
-/// <summary>DSM returned success=false. Message is a user-facing Czech text.</summary>
+/// <summary>DSM returned success=false. Message is a user-facing localized text.</summary>
 public sealed class DsmException : Exception
 {
     public int? Code { get; }
@@ -61,7 +62,7 @@ public sealed class DsmClient : IDisposable
         if (!IsSuccess(root))
         {
             var code = ErrorCode(root);
-            throw new DsmException(code, DsmErrors.ForLogin(code));
+            throw new DsmException(code, L.DsmLoginError(code));
         }
 
         if (root.TryGetProperty("data", out var data) &&
@@ -69,7 +70,7 @@ public sealed class DsmClient : IDisposable
             sid.GetString() is { Length: > 0 } s)
             return s;
 
-        throw new DsmException(null, "DSM potvrdil přihlášení, ale nevrátil ID relace.");
+        throw new DsmException(null, L.DsmNoSid);
     }
 
     /// <summary>
@@ -104,7 +105,7 @@ public sealed class DsmClient : IDisposable
 
         var code = ErrorCode(root);
         await TryLogoutAsync(sid);
-        throw new DsmException(code, DsmErrors.ForShutdown(code));
+        throw new DsmException(code, L.DsmShutdownError(code));
     }
 
     public async Task TryLogoutAsync(string sid)
@@ -182,7 +183,7 @@ public sealed class DsmClient : IDisposable
         }
         catch (JsonException)
         {
-            throw new InvalidDataException("Server neodpověděl jako DSM Web API (zkontrolujte adresu, port a HTTPS).");
+            throw new InvalidDataException(L.DsmNotDsm);
         }
     }
 
@@ -195,42 +196,4 @@ public sealed class DsmClient : IDisposable
         c.TryGetInt32(out var v)
             ? v
             : null;
-}
-
-/// <summary>DSM error codes translated to Czech user-facing texts.</summary>
-public static class DsmErrors
-{
-    public static string ForLogin(int? code) => code switch
-    {
-        400 => "Nesprávné uživatelské jméno nebo heslo.",
-        401 => "Účet je zakázaný.",
-        402 => "Účet nemá oprávnění k přihlášení.",
-        403 => "Účet má zapnuté dvoufázové ověření – je potřeba ověřovací kód.",
-        404 => "Ověřovací kód dvoufázového ověření nebyl přijat (neplatný nebo prošlý kód).",
-        406 => "Účet musí mít nastavené dvoufázové ověření. Nastavte ho v DSM.",
-        407 => "IP adresa tohoto počítače je na NAS zablokovaná (automatické blokování po neúspěšných přihlášeních).",
-        408 or 409 or 410 => "Platnost hesla vypršela nebo je nutné heslo změnit. Přihlaste se do DSM v prohlížeči a heslo změňte.",
-        _ => Common(code),
-    };
-
-    public static string ForShutdown(int? code) => code switch
-    {
-        105 => "Účet nemá oprávnění vypnout NAS. Vypnout může jen člen skupiny administrators.",
-        _ => Common(code),
-    };
-
-    public static string Common(int? code) => code switch
-    {
-        null => "DSM vrátil chybu bez kódu.",
-        100 => "Neznámá chyba DSM (kód 100).",
-        101 => "DSM odmítl požadavek: neplatný parametr (kód 101).",
-        102 => "Požadované API na tomto NAS neexistuje (kód 102).",
-        103 => "Požadovaná metoda API neexistuje (kód 103).",
-        104 => "Tato verze API není na NAS podporovaná (kód 104).",
-        105 => "Účet nemá oprávnění k této operaci (kód 105).",
-        106 => "Relace vypršela (kód 106). Zkuste to znovu.",
-        107 => "Relace byla přerušena jiným přihlášením (kód 107).",
-        119 => "Neplatné ID relace (kód 119). Zkuste to znovu.",
-        _ => $"DSM vrátil chybu s kódem {code}.",
-    };
 }

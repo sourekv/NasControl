@@ -1,3 +1,4 @@
+using NasControl.Localization;
 using NasControl.UI;
 
 namespace NasControl;
@@ -9,7 +10,7 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         Application.ThreadException += (_, e) =>
-            MessageBox.Show(e.Exception.Message, "Neočekávaná chyba", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(e.Exception.Message, L.UnexpectedError, MessageBoxButtons.OK, MessageBoxIcon.Error);
         Application.Run(new MainForm());
     }
 }

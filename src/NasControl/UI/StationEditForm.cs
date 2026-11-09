@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using NasControl.Localization;
 using NasControl.Models;
 using NasControl.Services;
 
@@ -12,12 +13,12 @@ public sealed class StationEditForm : Form
     private readonly TextBox _name = new() { Width = 260 };
     private readonly TextBox _host = new() { Width = 260 };
     private readonly NumericUpDown _port = new() { Minimum = 1, Maximum = 65535, Width = 90 };
-    private readonly CheckBox _https = new() { Text = "Použít HTTPS", AutoSize = true };
-    private readonly TextBox _mac = new() { Width = 260, PlaceholderText = "např. 00:11:32:AB:CD:EF" };
+    private readonly CheckBox _https = new() { Text = L.UseHttps, AutoSize = true };
+    private readonly TextBox _mac = new() { Width = 260, PlaceholderText = L.MacPlaceholder };
     private readonly TextBox _broadcast = new() { Width = 260 };
     private readonly TextBox _user = new() { Width = 260 };
     private readonly TextBox _password = new() { Width = 260, UseSystemPasswordChar = true };
-    private readonly CheckBox _clearPassword = new() { Text = "Smazat uložené heslo", AutoSize = true };
+    private readonly CheckBox _clearPassword = new() { Text = L.ClearPassword, AutoSize = true };
 
     /// <summary>The edited copy; valid after DialogResult.OK.</summary>
     public NasStation Result => _station;
@@ -29,7 +30,7 @@ public sealed class StationEditForm : Form
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        Text = existing is null ? "Přidat stanici" : $"Upravit stanici – {existing.Name}";
+        Text = existing is null ? L.EditAddTitle : L.EditEditTitle(existing.Name);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MinimizeBox = false;
@@ -72,25 +73,25 @@ public sealed class StationEditForm : Form
         portRow.Controls.Add(_port);
         portRow.Controls.Add(_https);
 
-        Row("Název:", _name);
-        Row("IP adresa / hostname:", _host);
-        Row("Port DSM:", portRow);
-        Row("MAC adresa:", _mac);
-        Row("Broadcast adresa:", _broadcast);
-        Hint("Pro Wake-on-LAN. Nejspolehlivější je adresa sítě NAS, např. 192.168.1.255.");
-        Row("Uživatel:", _user);
-        Row("Heslo:", _password);
+        Row(L.FieldName, _name);
+        Row(L.FieldHost, _host);
+        Row(L.FieldPort, portRow);
+        Row(L.FieldMac, _mac);
+        Row(L.FieldBroadcast, _broadcast);
+        Hint(L.BroadcastHint);
+        Row(L.FieldUser, _user);
+        Row(L.FieldPassword, _password);
         if (_station.HasPassword)
         {
-            _password.PlaceholderText = "(uloženo – ponechte prázdné)";
+            _password.PlaceholderText = L.PasswordStoredPlaceholder;
             grid.Controls.Add(new Label());
             grid.Controls.Add(_clearPassword);
             _clearPassword.CheckedChanged += (_, _) => _password.Enabled = !_clearPassword.Checked;
         }
-        Hint("Heslo se ukládá šifrovaně (Windows DPAPI). Bez uloženého hesla se aplikace zeptá při vypínání.");
+        Hint(L.PasswordHint);
 
-        var ok = new Button { Text = "Uložit", AutoSize = true };
-        var cancel = new Button { Text = "Zrušit", DialogResult = DialogResult.Cancel, AutoSize = true };
+        var ok = new Button { Text = L.Save, AutoSize = true };
+        var cancel = new Button { Text = L.Cancel, DialogResult = DialogResult.Cancel, AutoSize = true };
         ok.Click += (_, _) => OnSave();
         var buttons = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 12, 0, 0) };
         buttons.Controls.Add(cancel);
@@ -130,24 +131,24 @@ public sealed class StationEditForm : Form
 
         if (name.Length == 0)
         {
-            Fail("Vyplňte název stanice.", _name);
+            Fail(L.ErrName, _name);
             return;
         }
         if (host.Length == 0 || host.Contains(' ') || host.Contains('/'))
         {
-            Fail("Vyplňte platnou IP adresu nebo hostname (bez http:// a bez portu).", _host);
+            Fail(L.ErrHost, _host);
             return;
         }
         if (mac.Length > 0 && !WakeOnLan.TryParseMac(mac, out _))
         {
-            Fail("MAC adresa musí mít 12 šestnáctkových číslic, např. 00:11:32:AB:CD:EF.", _mac);
+            Fail(L.ErrMac, _mac);
             return;
         }
         if (broadcast.Length == 0)
             broadcast = "255.255.255.255";
         if (!IPAddress.TryParse(broadcast, out var bc) || bc.AddressFamily != AddressFamily.InterNetwork)
         {
-            Fail("Broadcast adresa musí být IPv4 adresa, např. 192.168.1.255.", _broadcast);
+            Fail(L.ErrBroadcast, _broadcast);
             return;
         }
 
@@ -172,7 +173,7 @@ public sealed class StationEditForm : Form
 
     private void Fail(string message, Control focus)
     {
-        MessageBox.Show(this, message, "Neplatný údaj", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        MessageBox.Show(this, message, L.InvalidCaption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         focus.Focus();
     }
 }

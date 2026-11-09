@@ -13,7 +13,7 @@ public enum NasState
     Off,           // neither
 }
 
-public sealed record ProbeResult(NasState State, string? Detail = null);
+public sealed record ProbeResult(NasState State, bool NameNotResolved = false);
 
 /// <summary>Determines station state without blocking the UI thread.</summary>
 public static class StatusProbe
@@ -35,7 +35,7 @@ public static class StatusProbe
         }
 
         if (address is null)
-            return new ProbeResult(NasState.Off, "název nelze přeložit");
+            return new ProbeResult(NasState.Off, NameNotResolved: true);
 
         if (await IsTcpOpenAsync(address, station.Port, ct).ConfigureAwait(false))
             return new ProbeResult(NasState.Running);
