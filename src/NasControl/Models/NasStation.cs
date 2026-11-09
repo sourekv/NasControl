@@ -1,0 +1,40 @@
+using System.Text.Json.Serialization;
+
+namespace NasControl.Models;
+
+/// <summary>One Synology NAS as stored in config.json.</summary>
+public sealed class NasStation
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public string Host { get; set; } = "";
+    public int Port { get; set; } = 5001;
+    public bool UseHttps { get; set; } = true;
+    public string Mac { get; set; } = "";
+    public string BroadcastAddress { get; set; } = "255.255.255.255";
+    public string UserName { get; set; } = "";
+
+    /// <summary>Password encrypted with DPAPI (CurrentUser), Base64. Never plain text.</summary>
+    public string ProtectedPassword { get; set; } = "";
+
+    [JsonIgnore]
+    public bool HasPassword => !string.IsNullOrEmpty(ProtectedPassword);
+
+    [JsonIgnore]
+    public string DsmUrl
+    {
+        get
+        {
+            var host = Host.Contains(':') && !Host.StartsWith('[') ? $"[{Host}]" : Host;
+            return $"{(UseHttps ? "https" : "http")}://{host}:{Port}/";
+        }
+    }
+
+    public NasStation Clone() => (NasStation)MemberwiseClone();
+}
+
+public sealed class AppConfig
+{
+    public int Version { get; set; } = 1;
+    public List<NasStation> Stations { get; set; } = new();
+}
