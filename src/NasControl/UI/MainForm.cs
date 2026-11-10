@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Net;
 using System.Security.Cryptography;
+using Microsoft.Win32;
 using NasControl.Localization;
 using NasControl.Models;
 using NasControl.Services;
@@ -39,6 +40,8 @@ public sealed class MainForm : Form
     private readonly ToolStripMenuItem _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuExit;
     private readonly ToolStripMenuItem _mnuSettings, _mnuLanguage, _mnuConfirmWake, _mnuConfirmShutdown;
     private readonly Dictionary<string, ToolStripMenuItem> _mnuLanguages = new();
+    private readonly ToolStripMenuItem _mnuTheme = new();
+    private readonly Dictionary<ThemeMode, ToolStripMenuItem> _mnuThemes = new();
 
     // List context menu
     private readonly ToolStripMenuItem _ctxAdd, _ctxEdit, _ctxRemove, _ctxWake, _ctxShutdown;
@@ -104,9 +107,15 @@ public sealed class MainForm : Form
             _mnuColumnItems[column.Key] = item;
             _mnuColumns.DropDownItems.Add(item);
         }
+        foreach (var mode in Enum.GetValues<ThemeMode>())
+        {
+            var item = new ToolStripMenuItem("", null, (_, _) => SetTheme(mode));
+            _mnuThemes[mode] = item;
+            _mnuTheme.DropDownItems.Add(item);
+        }
         _mnuSettings.DropDownItems.AddRange(new ToolStripItem[]
         {
-            _mnuLanguage, _mnuColumns, new ToolStripSeparator(), _mnuConfirmWake, _mnuConfirmShutdown,
+            _mnuLanguage, _mnuTheme, _mnuColumns, new ToolStripSeparator(), _mnuConfirmWake, _mnuConfirmShutdown,
         });
 
         var menuBar = new MenuStrip();
@@ -139,6 +148,13 @@ public sealed class MainForm : Form
             HideSelection = false,
             SmallImageList = _stateImages,
         };
+        // Owner-drawn so the list can follow the dark theme; in the light theme Windows draws it.
+        _list.OwnerDraw = true;
+        _list.DrawColumnHeader += DrawListHeader;
+        _list.DrawItem += (_, e) => e.DrawDefault = !Theme.Current.IsDark;
+        _list.DrawSubItem += DrawListSubItem;
+        _list.GotFocus += (_, _) => _list.Invalidate();
+        _list.LostFocus += (_, _) => _list.Invalidate();
         _list.SelectedIndexChanged += (_, _) => UpdateButtons();
         _list.DoubleClick += (_, _) => OnEdit();
 
@@ -198,6 +214,9 @@ public sealed class MainForm : Form
             L.Current = L.Resolve(null);
             warning = L.ConfigLoadFailed(ex.Message);
         }
+        Theme.Mode = Theme.FromCode(_config.Theme);
+        Theme.Apply(this);
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
         RebuildColumns();
         ApplyTexts();
@@ -215,7 +234,85 @@ public sealed class MainForm : Form
     {
         _timer.Stop();
         _closing.Cancel();
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         base.OnFormClosing(e);
+    }
+
+    /// <summary>Follows a change of the Windows light/dark app mode while the theme is "System".</summary>
+    private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (Theme.Mode != ThemeMode.System || e.Category != UserPreferenceCategory.General || IsDisposed)
+            return;
+        BeginInvoke(ApplyThemeToOpenForms);
+    }
+
+    private static void ApplyThemeToOpenForms()
+    {
+        foreach (Form form in Application.OpenForms)
+            Theme.Apply(form);
+    }
+
+    private void SetTheme(ThemeMode mode)
+    {
+        Theme.Mode = mode;
+        _config.Theme = Theme.ToCode(mode);
+        SaveConfig();
+        foreach (var (m, item) in _mnuThemes)
+            item.Checked = m == mode;
+        ApplyThemeToOpenForms();
+    }
+
+    private static readonly Color DarkSelection = Color.FromArgb(0, 95, 184);
+
+    /// <summary>Row cell in the dark theme: state icon in the first column, selection colour, light text.</summary>
+    private void DrawListSubItem(object? sender, DrawListViewSubItemEventArgs e)
+    {
+        var p = Theme.Current;
+        if (!p.IsDark || e.Item is null || e.SubItem is null)
+        {
+            e.DrawDefault = true;
+            return;
+        }
+
+        // For column 0 the reported bounds span the whole row; clip them to the column.
+        var bounds = e.ColumnIndex == 0
+            ? new Rectangle(e.Bounds.X, e.Bounds.Y, _list.Columns[0].Width, e.Bounds.Height)
+            : e.Bounds;
+        var back = e.Item.Selected ? (_list.Focused ? DarkSelection : p.Hover) : p.Surface;
+        using (var brush = new SolidBrush(back))
+            e.Graphics.FillRectangle(brush, bounds);
+
+        var textBounds = bounds;
+        if (e.ColumnIndex == 0 && _stateImages.Images[e.Item.ImageKey] is { } image)
+        {
+            var y = bounds.Y + (bounds.Height - image.Height) / 2;
+            e.Graphics.DrawImage(image, bounds.X + LogicalToDeviceUnits(2), y);
+            textBounds = Rectangle.FromLTRB(bounds.X + image.Width + LogicalToDeviceUnits(4), bounds.Y, bounds.Right, bounds.Bottom);
+        }
+        textBounds.Inflate(-LogicalToDeviceUnits(3), 0);
+        TextRenderer.DrawText(e.Graphics, e.SubItem.Text, _list.Font, textBounds, p.Text,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+    }
+
+    /// <summary>Column header in the theme colours (Windows draws the light header itself).</summary>
+    private void DrawListHeader(object? sender, DrawListViewColumnHeaderEventArgs e)
+    {
+        var p = Theme.Current;
+        if (!p.IsDark)
+        {
+            e.DrawDefault = true;
+            return;
+        }
+        using (var back = new SolidBrush(p.Window))
+            e.Graphics.FillRectangle(back, e.Bounds);
+        using (var line = new Pen(p.Border))
+        {
+            e.Graphics.DrawLine(line, e.Bounds.Right - 1, e.Bounds.Top + 4, e.Bounds.Right - 1, e.Bounds.Bottom - 5);
+            e.Graphics.DrawLine(line, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+        }
+        var text = Rectangle.Inflate(e.Bounds, -LogicalToDeviceUnits(6), 0);
+        TextRenderer.DrawText(e.Graphics, e.Header?.Text, _list.Font, text, p.Text,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
@@ -266,6 +363,12 @@ public sealed class MainForm : Form
         _mnuConfirmShutdown.Checked = _config.ConfirmShutdown;
         foreach (var (language, item) in _mnuLanguages)
             item.Checked = language == L.Current;
+        _mnuTheme.Text = L.MenuTheme;
+        _mnuThemes[ThemeMode.System].Text = L.ThemeSystem;
+        _mnuThemes[ThemeMode.Light].Text = L.ThemeLight;
+        _mnuThemes[ThemeMode.Dark].Text = L.ThemeDark;
+        foreach (var (mode, item) in _mnuThemes)
+            item.Checked = mode == Theme.Mode;
 
         _ctxWake.Text = L.WakeMenu;
         _ctxShutdown.Text = L.ShutdownMenu;

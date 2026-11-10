@@ -40,6 +40,9 @@ public sealed class AppConfig
     /// <summary>"cs" or "en"; null = follow the Windows UI language.</summary>
     public string? Language { get; set; }
 
+    /// <summary>"light" or "dark"; null = follow the Windows app mode.</summary>
+    public string? Theme { get; set; }
+
     public bool ConfirmWake { get; set; } = true;
     public bool ConfirmShutdown { get; set; } = true;
 

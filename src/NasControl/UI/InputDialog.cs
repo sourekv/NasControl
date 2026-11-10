@@ -52,6 +52,12 @@ public sealed class InputDialog : Form
         PerformLayout();
     }
 
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        Theme.Apply(this);
+    }
+
     /// <returns>Entered text, or null when cancelled.</returns>
     public static string? Ask(IWin32Window owner, string title, string prompt, bool secret)
     {

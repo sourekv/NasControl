@@ -25,6 +25,10 @@
   "MenuSettings": "&Nastavení",
   "MenuLanguage": "&Jazyk",
   "MenuColumns": "Zobrazené &sloupce",
+  "MenuTheme": "&Motiv",
+  "ThemeSystem": "Systémový",
+  "ThemeLight": "Světlý",
+  "ThemeDark": "Tmavý",
   "MenuConfirmWake": "Potvrzovat &zapnutí",
   "MenuConfirmShutdown": "Potvrzovat &vypnutí",
 

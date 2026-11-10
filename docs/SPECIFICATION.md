@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.3.1 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.4 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -70,6 +70,7 @@ action is running for the selected station.
 | Item | Behaviour | Default |
 |---|---|---|
 | Language → Čeština / English / Slovenčina | Switches all texts immediately, no restart. The active language is checked. | Windows UI language if supported, otherwise English |
+| Theme → System / Light / Dark | Switches the colours immediately (section 3.5). | System |
 | Visible columns → DSM address / MAC address / User | Checked = column shown. The list is rebuilt immediately; the selection is kept. | Address and MAC shown, User hidden |
 | Confirm power on | Checked = ask before sending Wake-on-LAN | On |
 | Confirm shutdown | Checked = ask before shutting a station down | On |
@@ -123,8 +124,23 @@ Adding a language: create `<code>.json` with all keys (copy `en.json` and transl
 `{ "code": "<code>", "name": "<native name>" }` to `languages.json`. No code changes are needed.
 The code should be the two-letter ISO 639-1 language code, so that it matches the Windows UI
 language for the default.
-- The buttons of standard Windows message boxes (Yes / No / OK) come from Windows and follow
-  the Windows display language, not the application setting.
+
+The buttons of standard Windows message boxes (Yes / No / OK) come from Windows and follow
+the Windows display language, not the application setting.
+
+### 3.5 Theme
+
+- *Settings → Theme*: **System** (default), **Light**, **Dark**. The change applies immediately
+  to all open windows and is saved.
+- **System** follows the Windows app mode (*Settings → Personalization → Colors → Choose your
+  app mode*, registry value `AppsUseLightTheme`) and switches live when it changes.
+- Light is the standard Windows look.
+- Dark: dark title bar (DWM immersive dark mode, Windows 10 2004+ / 11), dark menus, toolbar and
+  status bar (custom renderer), dark list (rows and header drawn by the app, Windows dark scroll
+  bars), dark input fields, buttons and check boxes in the dialogs.
+- Implemented in `src/NasControl/UI/Theme.cs` (palette, renderer) and `MainForm` (list drawing).
+- Limitations: standard Windows message boxes (confirmations, errors) are drawn by Windows and
+  stay light; the up/down arrows of the port field stay light.
 
 ## 4. Station state
 
@@ -218,6 +234,7 @@ The file is created when the first change is saved (station added, setting chang
   "language": "en",
   "confirmWake": true,
   "confirmShutdown": true,
+  "theme": "dark",
   "hiddenColumns": [ "user" ],
   "stations": [
     {
@@ -239,6 +256,7 @@ The file is created when the first change is saved (station added, setting chang
 |---|---|
 | `language` | `"cs"`, `"en"`, `"sk"`, or missing/`null` = follow the Windows UI language |
 | `confirmWake`, `confirmShutdown` | Confirmation dialogs; missing = `true` |
+| `theme` | `"light"`, `"dark"`, or missing/`null` = follow the Windows app mode |
 | `hiddenColumns` | Hidden optional columns: `"address"`, `"mac"`, `"user"`; missing = `["user"]` |
 | `protectedPassword` | DPAPI-encrypted password, Base64; empty = no stored password |
 

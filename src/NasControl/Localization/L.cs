@@ -114,6 +114,10 @@ public static class L
     public static string MenuSettings => Text();
     public static string MenuLanguage => Text();
     public static string MenuColumns => Text();
+    public static string MenuTheme => Text();
+    public static string ThemeSystem => Text();
+    public static string ThemeLight => Text();
+    public static string ThemeDark => Text();
     public static string MenuConfirmWake => Text();
     public static string MenuConfirmShutdown => Text();
 

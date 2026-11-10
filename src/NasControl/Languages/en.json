@@ -25,6 +25,10 @@
   "MenuSettings": "S&ettings",
   "MenuLanguage": "&Language",
   "MenuColumns": "Visible &columns",
+  "MenuTheme": "&Theme",
+  "ThemeSystem": "System",
+  "ThemeLight": "Light",
+  "ThemeDark": "Dark",
   "MenuConfirmWake": "Confirm power &on",
   "MenuConfirmShutdown": "Confirm &shutdown",
 

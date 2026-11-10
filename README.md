@@ -20,6 +20,7 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
   If the account has 2-step verification enabled, the app asks for the one-time code.
 - Both actions ask for confirmation; each confirmation can be turned off in the *Settings* menu.
 - Czech / English / Slovak UI, switchable at runtime without restart.
+- Light / dark theme, following the Windows app mode by default (*Settings → Theme*).
 - Optional list columns (DSM address, MAC, user) can be shown or hidden in *Settings → Visible columns*.
 - DSM self-signed certificates are accepted.
 - Readable error messages for DSM error codes (400 wrong password, 401 account disabled,
@@ -29,7 +30,7 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
 Configuration lives in `%APPDATA%\NasControl\config.json`
 (`C:\Users\<user>\AppData\Roaming\NasControl\config.json`). Besides the stations it holds the
-language, the two confirmation settings and the hidden columns.
+language, the theme, the two confirmation settings and the hidden columns.
 Passwords are encrypted with Windows DPAPI (`ProtectedData`, `DataProtectionScope.CurrentUser`)
 and stored only as a Base64 blob (`protectedPassword`). They can be decrypted only by the same
 Windows user on the same PC, so copying the file to another account means re-entering passwords.

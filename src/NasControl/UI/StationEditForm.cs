@@ -64,6 +64,7 @@ public sealed class StationEditForm : Form
                 AutoSize = true,
                 MaximumSize = new Size(260, 0),
                 ForeColor = SystemColors.GrayText,
+                Tag = Theme.HintTag,
                 Margin = new Padding(3, 0, 3, 6),
             });
         }
@@ -136,6 +137,12 @@ public sealed class StationEditForm : Form
 
         ResumeLayout(false);
         PerformLayout();
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        Theme.Apply(this);
     }
 
     private void OnSave()
