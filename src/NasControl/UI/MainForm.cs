@@ -37,7 +37,7 @@ public sealed class MainForm : Form
     private readonly ToolStripButton _btnAdd, _btnEdit, _btnRemove, _btnWake, _btnShutdown, _btnRefresh;
 
     // Menu bar
-    private readonly ToolStripMenuItem _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuExit;
+    private readonly ToolStripMenuItem _mnuApp, _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuExit;
     private readonly ToolStripMenuItem _mnuSettings, _mnuLanguage, _mnuConfirmWake, _mnuConfirmShutdown;
     private readonly Dictionary<string, ToolStripMenuItem> _mnuLanguages = new();
     private readonly ToolStripMenuItem _mnuTheme = new();
@@ -74,19 +74,23 @@ public sealed class MainForm : Form
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { /* keep default */ }
 
         // --- menu bar
-        _mnuAdd = new ToolStripMenuItem("", null, (_, _) => OnAdd());
-        _mnuEdit = new ToolStripMenuItem("", null, (_, _) => OnEdit());
-        _mnuRemove = new ToolStripMenuItem("", null, (_, _) => OnRemove());
+        // Shortcut texts are display-only; the keys are handled in ProcessCmdKey.
+        _mnuAdd = new ToolStripMenuItem("", null, (_, _) => OnAdd()) { ShortcutKeyDisplayString = "Ins" };
+        _mnuEdit = new ToolStripMenuItem("", null, (_, _) => OnEdit()) { ShortcutKeyDisplayString = "Enter" };
+        _mnuRemove = new ToolStripMenuItem("", null, (_, _) => OnRemove()) { ShortcutKeyDisplayString = "Del" };
         _mnuWake = new ToolStripMenuItem("", null, (_, _) => OnWake());
         _mnuShutdown = new ToolStripMenuItem("", null, (_, _) => OnShutdown());
         _mnuRefresh = new ToolStripMenuItem("", null, (_, _) => OnRefreshClick()) { ShortcutKeyDisplayString = "F5" };
         _mnuExit = new ToolStripMenuItem("", null, (_, _) => Close());
+        _mnuApp = new ToolStripMenuItem();
+        _mnuApp.DropDownItems.Add(_mnuExit);
+        // General commands first, then the commands for the selected station (their texts name it).
         _mnuStations = new ToolStripMenuItem();
         _mnuStations.DropDownItems.AddRange(new ToolStripItem[]
         {
-            _mnuAdd, _mnuEdit, _mnuRemove, new ToolStripSeparator(),
+            _mnuAdd, _mnuRefresh, new ToolStripSeparator(),
             _mnuWake, _mnuShutdown, new ToolStripSeparator(),
-            _mnuRefresh, new ToolStripSeparator(), _mnuExit,
+            _mnuEdit, _mnuRemove,
         });
         _mnuStations.DropDownOpening += (_, _) => UpdateButtons();
 
@@ -119,7 +123,7 @@ public sealed class MainForm : Form
         });
 
         var menuBar = new MenuStrip();
-        menuBar.Items.AddRange(new ToolStripItem[] { _mnuStations, _mnuSettings });
+        menuBar.Items.AddRange(new ToolStripItem[] { _mnuApp, _mnuStations, _mnuSettings });
         MainMenuStrip = menuBar;
 
         // --- toolbar
@@ -168,6 +172,16 @@ public sealed class MainForm : Form
         {
             _ctxWake, _ctxShutdown, new ToolStripSeparator(), _ctxEdit, _ctxRemove, new ToolStripSeparator(), _ctxAdd,
         });
+        // The context menu acts on the row under the mouse; on an empty area it acts on nothing.
+        context.Opening += (_, _) =>
+        {
+            var hit = _list.HitTest(_list.PointToClient(Cursor.Position)).Item;
+            if (hit is null)
+                _list.SelectedItems.Clear();
+            else
+                hit.Selected = true;
+            UpdateButtons();
+        };
         _list.ContextMenuStrip = context;
 
         var status = new StatusStrip();
@@ -341,18 +355,15 @@ public sealed class MainForm : Form
         Text = L.AppTitle;
 
         SetButton(_btnAdd, L.Add, L.AddTip);
-        SetButton(_btnEdit, L.Edit, L.EditTip);
-        SetButton(_btnRemove, L.Remove, L.RemoveTip);
-        SetButton(_btnWake, L.Wake, L.WakeTip);
-        SetButton(_btnShutdown, L.Shutdown, L.ShutdownTip);
         SetButton(_btnRefresh, L.Refresh, L.RefreshTip);
+        _btnEdit.Text = L.Edit;
+        _btnRemove.Text = L.Remove;
+        _btnWake.Text = L.Wake;
+        _btnShutdown.Text = L.Shutdown;
 
+        _mnuApp.Text = L.MenuApp;
         _mnuStations.Text = L.MenuStations;
-        _mnuAdd.Text = L.AddMenu;
-        _mnuEdit.Text = L.EditMenu;
-        _mnuRemove.Text = L.RemoveMenu;
-        _mnuWake.Text = L.WakeMenu;
-        _mnuShutdown.Text = L.ShutdownMenu;
+        _mnuAdd.Text = _ctxAdd.Text = L.AddMenu;
         _mnuRefresh.Text = L.RefreshMenu;
         _mnuExit.Text = L.MenuExit;
         _mnuSettings.Text = L.MenuSettings;
@@ -370,12 +381,6 @@ public sealed class MainForm : Form
         foreach (var (mode, item) in _mnuThemes)
             item.Checked = mode == Theme.Mode;
 
-        _ctxWake.Text = L.WakeMenu;
-        _ctxShutdown.Text = L.ShutdownMenu;
-        _ctxEdit.Text = L.EditMenu;
-        _ctxRemove.Text = L.RemoveMenu;
-        _ctxAdd.Text = L.AddMenu;
-
         _mnuColumns.Text = L.MenuColumns;
         foreach (var column in AllColumns.Where(c => c.Optional))
         {
@@ -386,6 +391,7 @@ public sealed class MainForm : Form
             _list.Columns[i].Text = _visibleColumns[i].Header();
 
         UpdateAllItems();
+        UpdateButtons(); // texts naming the selected station
         _statusText.Text = _status();
         _actionText.Text = _actionText.ToolTipText = _action();
     }
@@ -533,6 +539,28 @@ public sealed class MainForm : Form
         _btnRemove.Enabled = _mnuRemove.Enabled = _ctxRemove.Enabled = usable;
         _btnWake.Enabled = _mnuWake.Enabled = _ctxWake.Enabled = usable;
         _btnShutdown.Enabled = _mnuShutdown.Enabled = _ctxShutdown.Enabled = usable;
+
+        // Menu items name the selected station so it is clear what they act on;
+        // toolbar buttons keep their short text (no jumping) and name it in the tooltip.
+        var name = s is null ? null : MenuName(s.Name);
+        _mnuEdit.Text = _ctxEdit.Text = name is null ? L.EditMenu : L.EditMenuNamed(name);
+        _mnuRemove.Text = _ctxRemove.Text = name is null ? L.RemoveMenu : L.RemoveMenuNamed(name);
+        _mnuWake.Text = _ctxWake.Text = name is null ? L.WakeMenu : L.WakeMenuNamed(name);
+        _mnuShutdown.Text = _ctxShutdown.Text = name is null ? L.ShutdownMenu : L.ShutdownMenuNamed(name);
+        _btnEdit.ToolTipText = s is null ? L.EditTip : L.EditTipNamed(s.Name);
+        _btnRemove.ToolTipText = s is null ? L.RemoveTip : L.RemoveTipNamed(s.Name);
+        _btnWake.ToolTipText = s is null ? L.WakeTip : L.WakeTipNamed(s.Name);
+        _btnShutdown.ToolTipText = s is null ? L.ShutdownTip : L.ShutdownTipNamed(s.Name);
+    }
+
+    public const int MenuNameMaxLength = 30;
+
+    /// <summary>Station name for a menu item: shortened with an ellipsis, '&amp;' kept literal (not a mnemonic).</summary>
+    public static string MenuName(string name)
+    {
+        if (name.Length > MenuNameMaxLength)
+            name = name[..(MenuNameMaxLength - 1)].TrimEnd() + "…";
+        return name.Replace("&", "&&");
     }
 
     private void BuildStateImages()

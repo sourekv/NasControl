@@ -109,6 +109,17 @@ public static class L
     public static string RefreshMenu => Text();
     public static string RefreshTip => Text();
 
+    // Variants naming the selected station (menus and toolbar tooltips).
+    public static string EditMenuNamed(string name) => Format(nameof(EditMenuNamed), ("name", name));
+    public static string EditTipNamed(string name) => Format(nameof(EditTipNamed), ("name", name));
+    public static string RemoveMenuNamed(string name) => Format(nameof(RemoveMenuNamed), ("name", name));
+    public static string RemoveTipNamed(string name) => Format(nameof(RemoveTipNamed), ("name", name));
+    public static string WakeMenuNamed(string name) => Format(nameof(WakeMenuNamed), ("name", name));
+    public static string WakeTipNamed(string name) => Format(nameof(WakeTipNamed), ("name", name));
+    public static string ShutdownMenuNamed(string name) => Format(nameof(ShutdownMenuNamed), ("name", name));
+    public static string ShutdownTipNamed(string name) => Format(nameof(ShutdownTipNamed), ("name", name));
+
+    public static string MenuApp => Text();
     public static string MenuStations => Text();
     public static string MenuExit => Text();
     public static string MenuSettings => Text();

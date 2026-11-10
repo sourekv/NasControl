@@ -30,8 +30,10 @@ remote access across the internet, multiple Windows users sharing one configurat
 
 From top to bottom:
 
-1. **Menu bar** – *Stations* and *Settings* menus (section 3.2).
-2. **Toolbar** – Add, Edit, Remove | **Power on**, **Shut down** | Refresh.
+1. **Menu bar** – *App*, *Stations* and *Settings* menus (section 3.2).
+2. **Toolbar** – Add, Edit, Remove | **Power on**, **Shut down** | Refresh. The button texts stay
+   short so the toolbar does not change width; the tooltips of Edit, Remove, Power on and
+   Shut down name the selected station (e.g. *Power on "diskstation" with Wake-on-LAN*).
 3. **Station list** – one row per station, columns:
 
    | Column | Content | Visibility |
@@ -53,7 +55,9 @@ From top to bottom:
    Successful actions are reported only here, without a dialog. Errors and warnings always
    open a dialog that has to be confirmed.
 
-Right-clicking a row opens a context menu with Power on, Shut down, Edit, Remove and Add.
+Right-clicking a row selects it and opens a context menu: Power on, Shut down | Edit, Remove |
+Add station. The station items name the station, as in the *Stations* menu. Right-clicking an
+empty area clears the selection, so only Add station is available.
 Double-clicking a row opens the edit dialog.
 
 Keyboard: **F5** refresh, **Ins** add, **Enter** edit, **Del** remove (the last two when the list has focus).
@@ -63,7 +67,24 @@ action is running for the selected station.
 
 ### 3.2 Menus
 
-**Stations**: Add…, Edit…, Remove, Power on, Shut down, Refresh state (F5), Exit.
+**App**: Exit.
+
+**Stations** – general commands first, then the commands for the selected station:
+
+```
+Add station…                 Ins
+Refresh all                  F5
+─────────────────────────────────
+Power on "diskstation"
+Shut down "diskstation"
+─────────────────────────────────
+Edit "diskstation"…          Enter
+Remove "diskstation"         Del
+```
+
+The station items carry the name of the selected station, so it is clear what they act on.
+Names longer than 30 characters are shortened with "…". With no station selected the items
+show only the action (Power on, Shut down, Edit…, Remove) and are disabled.
 
 **Settings**:
 
