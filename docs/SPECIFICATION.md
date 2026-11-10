@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.4 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.5 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -69,7 +69,7 @@ action is running for the selected station.
 
 | Item | Behaviour | Default |
 |---|---|---|
-| Language → Čeština / English / Slovenčina | Switches all texts immediately, no restart. The active language is checked. | Windows UI language if supported, otherwise English |
+| Language → Čeština / English | Switches all texts immediately, no restart. The active language is checked. | Windows UI language if supported, otherwise English |
 | Theme → System / Light / Dark | Switches the colours immediately (section 3.5). | System |
 | Visible columns → DSM address / MAC address / User | Checked = column shown. The list is rebuilt immediately; the selection is kept. | Address and MAC shown, User hidden |
 | Confirm power on | Checked = ask before sending Wake-on-LAN | On |
@@ -94,7 +94,7 @@ Invalid input shows a message and focuses the offending field; the dialog stays 
 
 ### 3.4 Languages
 
-- Supported: Czech, English and Slovak. Each language has its own complete dictionary;
+- Supported: Czech and English. Each language has its own complete dictionary;
   no language falls back to another.
 - All texts of the application – windows, menus, dialogs, state names, status bar and DSM
   error messages – come from the dictionaries.
@@ -106,7 +106,8 @@ Files (in `src/NasControl/Languages/`, embedded into the exe at build time):
 | File | Content |
 |---|---|
 | `languages.json` | The list of languages in menu order (`code`, native `name`) and the `fallback` code |
-| `cs.json`, `en.json`, `sk.json` | One dictionary per language: a flat JSON object `"Key": "text"` |
+| `cs.json`, `en.json` | One dictionary per language: a flat JSON object `"Key": "text"` |
+| `Archive/` | Archived dictionaries (Slovak since 1.5): not embedded, not offered, not tested; see `Archive/README.md` |
 
 Dictionary rules:
 
@@ -254,7 +255,7 @@ The file is created when the first change is saved (station added, setting chang
 
 | Key | Meaning |
 |---|---|
-| `language` | `"cs"`, `"en"`, `"sk"`, or missing/`null` = follow the Windows UI language |
+| `language` | `"cs"`, `"en"`, or missing/`null` = follow the Windows UI language. An unsupported code (e.g. `"sk"` saved by 1.2–1.4) is treated as missing. |
 | `confirmWake`, `confirmShutdown` | Confirmation dialogs; missing = `true` |
 | `theme` | `"light"`, `"dark"`, or missing/`null` = follow the Windows app mode |
 | `hiddenColumns` | Hidden optional columns: `"address"`, `"mac"`, `"user"`; missing = `["user"]` |
