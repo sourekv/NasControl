@@ -86,7 +86,9 @@
   "ShutdownFailed": "Station \"{name}\" could not be shut down.\n\n{detail}",
   "HttpStatus": "Server {server} returned HTTP {code}. Check the port and HTTPS setting.",
   "CannotConnect": "Cannot connect to DSM at {server}.\n({detail})",
-  "Timeout": "DSM at {server} did not answer in time.",
+  "DsmRefused": "DSM on {server} refused the connection.\nThe station is probably starting up or shutting down. Try again in a moment.",
+  "ShutdownTransitional": "Station \"{name}\" is starting up or shutting down; DSM does not accept connections yet.\n\nTry again in a moment.",
+  "Timeout":"DSM at {server} did not answer in time.",
 
   "ErrorCaption": "Error",
   "WarningCaption": "Warning",

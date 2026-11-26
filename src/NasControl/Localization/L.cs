@@ -186,6 +186,8 @@ public static class L
     public static string ShutdownFailed(string name, string detail) => Format(nameof(ShutdownFailed), ("name", name), ("detail", detail));
     public static string HttpStatus(string server, int code) => Format(nameof(HttpStatus), ("server", server), ("code", code));
     public static string CannotConnect(string server, string detail) => Format(nameof(CannotConnect), ("server", server), ("detail", detail));
+    public static string DsmRefused(string server) => Format(nameof(DsmRefused), ("server", server));
+    public static string ShutdownTransitional(string name) => Format(nameof(ShutdownTransitional), ("name", name));
     public static string Timeout(string server) => Format(nameof(Timeout), ("server", server));
 
     // ------------------------------------------------------------ common

@@ -86,7 +86,9 @@
   "ShutdownFailed": "Stanici „{name}“ se nepodařilo vypnout.\n\n{detail}",
   "HttpStatus": "Server {server} vrátil HTTP {code}. Zkontrolujte port a HTTPS.",
   "CannotConnect": "Nelze se připojit k DSM na {server}.\n({detail})",
-  "Timeout": "DSM na {server} neodpověděl včas.",
+  "DsmRefused": "DSM na {server} odmítl připojení.\nStanice nejspíš právě startuje nebo se vypíná. Zkuste to za chvíli.",
+  "ShutdownTransitional": "Stanice „{name}“ právě startuje nebo se vypíná, DSM zatím nepřijímá připojení.\n\nZkuste to za chvíli.",
+  "Timeout":"DSM na {server} neodpověděl včas.",
 
   "ErrorCaption": "Chyba",
   "WarningCaption": "Upozornění",

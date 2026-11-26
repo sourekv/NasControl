@@ -63,7 +63,8 @@ Double-clicking a row opens the edit dialog.
 Keyboard: **F5** refresh, **Ins** add, **Enter** edit, **Del** remove (the last two when the list has focus).
 
 Edit, Remove, Power on and Shut down are disabled when no station is selected or while an
-action is running for the selected station.
+action is running for the selected station. Shut down is also disabled while the selected
+station's last known state is *Off*.
 
 ### 3.2 Menus
 
@@ -203,7 +204,10 @@ through the default network adapter, so on PCs with several adapters the subnet 
 
 ## 6. Shut down (DSM Web API)
 
-1. The station must have a user, otherwise a warning is shown.
+1. If the last known state is *Starting / shutting down* (ping answers, DSM port closed), a
+   warning says the station is starting up or shutting down and to try again in a moment;
+   nothing is sent. *Off* cannot get here (the command is disabled).
+   The station must have a user, otherwise a warning is shown.
 2. If *Confirm shutdown* is on, a Yes/No dialog (warning icon, default No) is shown.
 3. Password: the stored one is decrypted; if none is stored, the user is asked for it
    (it is used once and not saved).
@@ -245,7 +249,9 @@ DSM error codes are translated into plain-language messages in the current langu
 | 100–107, 119 | any | Unknown error, invalid parameter, API/method/version missing, no permission, session timed out / interrupted / invalid |
 | other | any | "DSM returned error code N" |
 
-Network problems have their own messages: cannot connect (with the system reason), HTTP status
+Network problems have their own messages: connection refused (DSM port closed – the station
+is probably starting up or shutting down, try again in a moment), cannot connect (with the
+system reason), HTTP status
 error (check port and HTTPS), timeout, and "the server did not answer like the DSM Web API".
 
 ## 8. Configuration

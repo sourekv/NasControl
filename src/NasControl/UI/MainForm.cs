@@ -1,5 +1,6 @@
 using System.Drawing.Drawing2D;
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using Microsoft.Win32;
 using NasControl.Localization;
@@ -504,6 +505,9 @@ public sealed class MainForm : Form
 
     // ---------------------------------------------------------------- list
 
+    private NasState StateOf(NasStation s) =>
+        _states.TryGetValue(s.Id, out var r) ? r.State : NasState.Unknown;
+
     private NasStation? Selected =>
         _list.SelectedItems.Count == 1 ? _list.SelectedItems[0].Tag as NasStation : null;
 
@@ -560,7 +564,8 @@ public sealed class MainForm : Form
         _btnEdit.Enabled = _mnuEdit.Enabled = _ctxEdit.Enabled = usable;
         _btnRemove.Enabled = _mnuRemove.Enabled = _ctxRemove.Enabled = usable;
         _btnWake.Enabled = _mnuWake.Enabled = _ctxWake.Enabled = usable;
-        _btnShutdown.Enabled = _mnuShutdown.Enabled = _ctxShutdown.Enabled = usable;
+        // A station known to be off cannot be shut down (DSM is not there to answer).
+        _btnShutdown.Enabled = _mnuShutdown.Enabled = _ctxShutdown.Enabled = usable && StateOf(s!) != NasState.Off;
 
         // Menu items name the selected station so it is clear what they act on;
         // toolbar buttons keep their short text (no jumping) and name it in the tooltip.
@@ -633,6 +638,7 @@ public sealed class MainForm : Form
             foreach (var (id, result) in results)
                 _states[id] = result;
             UpdateAllItems();
+            UpdateButtons(); // Shut down depends on the state
             var time = DateTime.Now;
             var running = results.Count(r => r.Item2.State == NasState.Running);
             var total = results.Length;
@@ -780,6 +786,15 @@ public sealed class MainForm : Form
         var s = Selected;
         if (s is null || _busy.ContainsKey(s.Id))
             return;
+        switch (StateOf(s))
+        {
+            case NasState.Off:
+                return; // the commands are disabled; this guards the keyboard path
+            case NasState.Transitional:
+                // Answers ping but the DSM port is closed: starting up or already shutting down.
+                ShowWarning(L.ShutdownTransitional(s.Name));
+                return;
+        }
         if (s.UserName.Length == 0)
         {
             ShowWarning(L.NoUser(s.Name));
@@ -862,6 +877,8 @@ public sealed class MainForm : Form
             DsmException d => d.Message,
             InvalidDataException d => d.Message,
             HttpRequestException { StatusCode: { } code } => L.HttpStatus(server, (int)code),
+            HttpRequestException { InnerException: SocketException { SocketErrorCode: SocketError.ConnectionRefused } } =>
+                L.DsmRefused(server),
             HttpRequestException h => L.CannotConnect(server, h.InnerException?.Message ?? h.Message),
             TaskCanceledException => L.Timeout(server),
             _ => ex.Message,
