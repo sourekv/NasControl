@@ -126,7 +126,8 @@ public static class L
     public static string MenuLanguage => Text();
     public static string MenuColumns => Text();
     public static string MenuTheme => Text();
-    public static string ThemeSystem => Text();
+    /// <summary>"Use Windows setting (current value)" – first item of the Language and Theme submenus.</summary>
+    public static string FollowWindowsAs(string current) => Format(nameof(FollowWindowsAs), ("current", current));
     public static string ThemeLight => Text();
     public static string ThemeDark => Text();
     public static string MenuConfirmWake => Text();

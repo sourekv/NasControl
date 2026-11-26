@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.5 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.6 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -90,8 +90,12 @@ show only the action (Power on, Shut down, Edit…, Remove) and are disabled.
 
 | Item | Behaviour | Default |
 |---|---|---|
-| Language → Čeština / English | Switches all texts immediately, no restart. The active language is checked. | Windows UI language if supported, otherwise English |
-| Theme → System / Light / Dark | Switches the colours immediately (section 3.5). | System |
+| Language → Use Windows setting / Čeština / English | Switches all texts immediately, no restart. The active choice is checked (section 3.4). | Use Windows setting |
+| Theme → Use Windows setting / Light / Dark | Switches the colours immediately (section 3.5). | Use Windows setting |
+
+Both submenus start with *Use Windows setting (current value)*, e.g. *Use Windows setting
+(Čeština)* or *Use Windows setting (dark)*, followed by a separator and the fixed choices.
+The value in brackets is what the Windows setting currently resolves to.
 | Visible columns → DSM address / MAC address / User | Checked = column shown. The list is rebuilt immediately; the selection is kept. | Address and MAC shown, User hidden |
 | Confirm power on | Checked = ask before sending Wake-on-LAN | On |
 | Confirm shutdown | Checked = ask before shutting a station down | On |
@@ -119,8 +123,10 @@ Invalid input shows a message and focuses the offending field; the dialog stays 
   no language falls back to another.
 - All texts of the application – windows, menus, dialogs, state names, status bar and DSM
   error messages – come from the dictionaries.
-- Default when no language is saved: the Windows UI language if it is in the list,
-  otherwise the fallback language (English).
+- *Use Windows setting* (the default, nothing saved): the Windows UI language if it is in the
+  list, otherwise the fallback language (English). It is evaluated at start-up and when the
+  item is chosen (changing the Windows display language needs a sign-out anyway).
+- Choosing a specific language saves its code; choosing *Use Windows setting* removes it.
 
 Files (in `src/NasControl/Languages/`, embedded into the exe at build time):
 
@@ -152,10 +158,11 @@ the Windows display language, not the application setting.
 
 ### 3.5 Theme
 
-- *Settings → Theme*: **System** (default), **Light**, **Dark**. The change applies immediately
-  to all open windows and is saved.
-- **System** follows the Windows app mode (*Settings → Personalization → Colors → Choose your
-  app mode*, registry value `AppsUseLightTheme`) and switches live when it changes.
+- *Settings → Theme*: **Use Windows setting** (default), **Light**, **Dark**. The change applies
+  immediately to all open windows and is saved.
+- **Use Windows setting** follows the Windows app mode (*Settings → Personalization → Colors →
+  Choose your app mode*, registry value `AppsUseLightTheme`) and switches live when it changes;
+  the mode in brackets in the menu item updates too.
 - Light is the standard Windows look.
 - Dark: dark title bar (DWM immersive dark mode, Windows 10 2004+ / 11), dark menus, toolbar and
   status bar (custom renderer), dark list (rows and header drawn by the app, Windows dark scroll

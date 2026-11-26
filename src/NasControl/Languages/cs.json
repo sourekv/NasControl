@@ -36,7 +36,7 @@
   "MenuLanguage": "&Jazyk",
   "MenuColumns": "Zobrazené &sloupce",
   "MenuTheme": "&Motiv",
-  "ThemeSystem": "Systémový",
+  "FollowWindowsAs": "Podle Windows ({current})",
   "ThemeLight": "Světlý",
   "ThemeDark": "Tmavý",
   "MenuConfirmWake": "Potvrzovat &zapnutí",

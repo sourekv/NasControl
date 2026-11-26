@@ -36,7 +36,7 @@
   "MenuLanguage": "&Language",
   "MenuColumns": "Visible &columns",
   "MenuTheme": "&Theme",
-  "ThemeSystem": "System",
+  "FollowWindowsAs": "Use Windows setting ({current})",
   "ThemeLight": "Light",
   "ThemeDark": "Dark",
   "MenuConfirmWake": "Confirm power &on",

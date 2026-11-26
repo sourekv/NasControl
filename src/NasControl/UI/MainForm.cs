@@ -40,6 +40,7 @@ public sealed class MainForm : Form
     private readonly ToolStripMenuItem _mnuApp, _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuExit;
     private readonly ToolStripMenuItem _mnuSettings, _mnuLanguage, _mnuConfirmWake, _mnuConfirmShutdown;
     private readonly Dictionary<string, ToolStripMenuItem> _mnuLanguages = new();
+    private readonly ToolStripMenuItem _mnuLanguageWindows = new();
     private readonly ToolStripMenuItem _mnuTheme = new();
     private readonly Dictionary<ThemeMode, ToolStripMenuItem> _mnuThemes = new();
 
@@ -94,7 +95,11 @@ public sealed class MainForm : Form
         });
         _mnuStations.DropDownOpening += (_, _) => UpdateButtons();
 
+        // "Use Windows setting" first, then the fixed choices (like the Theme submenu).
         _mnuLanguage = new ToolStripMenuItem();
+        _mnuLanguage.DropDownItems.Add(_mnuLanguageWindows);
+        _mnuLanguage.DropDownItems.Add(new ToolStripSeparator());
+        _mnuLanguageWindows.Click += (_, _) => SetLanguage(null);
         foreach (var language in L.Languages)
         {
             var code = language.Code;
@@ -116,6 +121,8 @@ public sealed class MainForm : Form
             var item = new ToolStripMenuItem("", null, (_, _) => SetTheme(mode));
             _mnuThemes[mode] = item;
             _mnuTheme.DropDownItems.Add(item);
+            if (mode == ThemeMode.System)
+                _mnuTheme.DropDownItems.Add(new ToolStripSeparator());
         }
         _mnuSettings.DropDownItems.AddRange(new ToolStripItem[]
         {
@@ -255,9 +262,14 @@ public sealed class MainForm : Form
     /// <summary>Follows a change of the Windows light/dark app mode while the theme is "System".</summary>
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
-        if (Theme.Mode != ThemeMode.System || e.Category != UserPreferenceCategory.General || IsDisposed)
+        if (e.Category != UserPreferenceCategory.General || IsDisposed)
             return;
-        BeginInvoke(ApplyThemeToOpenForms);
+        BeginInvoke(() =>
+        {
+            UpdateThemeSystemText();
+            if (Theme.Mode == ThemeMode.System)
+                ApplyThemeToOpenForms();
+        });
     }
 
     private static void ApplyThemeToOpenForms()
@@ -372,10 +384,14 @@ public sealed class MainForm : Form
         _mnuConfirmShutdown.Text = L.MenuConfirmShutdown;
         _mnuConfirmWake.Checked = _config.ConfirmWake;
         _mnuConfirmShutdown.Checked = _config.ConfirmShutdown;
+        // With "Use Windows setting" only that item is checked; its text shows the language it resolved to.
+        var followWindows = !L.IsSupported(_config.Language);
+        _mnuLanguageWindows.Checked = followWindows;
+        _mnuLanguageWindows.Text = L.FollowWindowsAs(L.Languages.First(l => l.Code == L.Current).Name);
         foreach (var (language, item) in _mnuLanguages)
-            item.Checked = language == L.Current;
+            item.Checked = !followWindows && language == L.Current;
         _mnuTheme.Text = L.MenuTheme;
-        _mnuThemes[ThemeMode.System].Text = L.ThemeSystem;
+        UpdateThemeSystemText();
         _mnuThemes[ThemeMode.Light].Text = L.ThemeLight;
         _mnuThemes[ThemeMode.Dark].Text = L.ThemeDark;
         foreach (var (mode, item) in _mnuThemes)
@@ -402,12 +418,18 @@ public sealed class MainForm : Form
         button.ToolTipText = tip;
     }
 
-    private void SetLanguage(string code)
+    /// <summary>Theme "Use Windows setting" shows the mode Windows currently uses.</summary>
+    private void UpdateThemeSystemText() =>
+        _mnuThemes[ThemeMode.System].Text = L.FollowWindowsAs(
+            (Theme.SystemUsesDark() ? L.ThemeDark : L.ThemeLight).ToLowerInvariant());
+
+    /// <summary>Switches the language; null = follow the Windows display language.</summary>
+    private void SetLanguage(string? code)
     {
-        if (code == L.Current)
+        if (code == _config.Language && (code is null || code == L.Current))
             return;
         var previous = _config.Language;
-        L.Current = code;
+        L.Current = L.Resolve(code);
         _config.Language = code;
         if (!SaveConfig())
             _config.Language = previous; // keep the switch for this run only

@@ -19,7 +19,8 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
   (version 1) via `/webapi/entry.cgi`. The API path is taken from `SYNO.API.Info` when available.
   If the account has 2-step verification enabled, the app asks for the one-time code.
 - Both actions ask for confirmation; each confirmation can be turned off in the *Settings* menu.
-- Czech / English UI, switchable at runtime without restart.
+- Czech / English UI, following the Windows display language by default, switchable at runtime
+  without restart.
 - Light / dark theme, following the Windows app mode by default (*Settings → Theme*).
 - Optional list columns (DSM address, MAC, user) can be shown or hidden in *Settings → Visible columns*.
 - DSM self-signed certificates are accepted.
