@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.6 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.7 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
