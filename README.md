@@ -48,7 +48,7 @@ The DSM account used for shutdown must be a member of the `administrators` group
 
 ## Build
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK.
 
 ```bash
 dotnet test

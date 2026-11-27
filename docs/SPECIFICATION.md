@@ -18,7 +18,7 @@ remote access across the internet, multiple Windows users sharing one configurat
 | Item | Value |
 |---|---|
 | OS | Windows 10 or 11, x64 |
-| Technology | .NET 8, Windows Forms |
+| Technology | .NET 10, Windows Forms |
 | Distribution | One self-contained `NasControl.exe` (~63 MB); no runtime installation required |
 | Icon | Embedded application icon, so the exe can be pinned to the taskbar |
 | DPI | Per-monitor DPI aware (PerMonitorV2) |
