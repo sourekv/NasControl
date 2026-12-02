@@ -86,3 +86,9 @@ tests/NasControl.Tests/       dictionary consistency tests
 
 To add a language, copy `en.json` to `<code>.json`, translate it and add the language to
 `languages.json` – see the specification, section 3.4.
+
+## AI Disclosure
+
+This project was developed with the assistance of AI tools (Anthropic's Claude), including help with code, documentation, and commit messages. All AI-generated output was reviewed and tested by the author, who remains responsible for the final result.
+
+The software is provided "as is", without warranty of any kind. Because parts of it were AI-assisted, it may contain errors or unexpected behavior. Test it carefully before relying on it.
