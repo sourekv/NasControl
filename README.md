@@ -87,6 +87,14 @@ tests/NasControl.Tests/       dictionary consistency tests
 To add a language, copy `en.json` to `<code>.json`, translate it and add the language to
 `languages.json` – see the specification, section 3.4.
 
+## License
+
+Copyright (C) 2026 Vladimir Sourek
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 3 of the License. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+
+The license applies to the versions after 1.7.0; 1.7.0 and earlier releases were published without a license.
+
 ## AI Disclosure
 
 This project was developed with the assistance of AI tools (Anthropic's Claude), including help with code, documentation, and commit messages. All AI-generated output was reviewed and tested by the author, who remains responsible for the final result.
