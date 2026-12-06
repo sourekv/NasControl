@@ -183,7 +183,7 @@ Order of checks for one station:
 
 1. Resolve the hostname (3 s timeout; IPv4 preferred). Failure → **Off (name not resolved)**.
 2. TCP connect to the DSM port (2 s timeout). Success → **Running** (green).
-3. ICMP ping (1.5 s timeout). Success → **Starting / shutting down** (orange).
+3. ICMP ping (1.5 s timeout). Success → **Starting / Shutting down** (orange).
 4. Otherwise → **Off** (grey).
 
 Before the first result a station shows **Checking…** (light grey).
@@ -204,7 +204,7 @@ through the default network adapter, so on PCs with several adapters the subnet 
 
 ## 6. Shut down (DSM Web API)
 
-1. If the last known state is *Starting / shutting down* (ping answers, DSM port closed), a
+1. If the last known state is *Starting / Shutting down* (ping answers, DSM port closed), a
    warning says the station is starting up or shutting down and to try again in a moment;
    nothing is sent. *Off* cannot get here (the command is disabled).
    The station must have a user, otherwise a warning is shown.

@@ -12,7 +12,7 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 - List of stations: name, IP/hostname, DSM port, HTTPS on/off, MAC, broadcast address, user, password.
 - Live state of every station, refreshed every 15 s (and on F5) without freezing the window:
   - **Running** – the DSM TCP port accepts connections,
-  - **Starting / shutting down** – answers ping, DSM port closed,
+  - **Starting / Shutting down** – answers ping, DSM port closed,
   - **Off** – neither.
 - **Power on** – Wake-on-LAN magic packet (6 × 0xFF + 16 × MAC) sent as UDP broadcast to port 9.
 - **Shut down** – DSM Web API: `SYNO.API.Auth` login (version 3), then `SYNO.Core.System` `shutdown`

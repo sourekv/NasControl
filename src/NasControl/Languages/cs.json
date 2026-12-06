@@ -49,7 +49,7 @@
   "ColUser": "Uživatel",
 
   "StateRunning": "Běží",
-  "StateTransitional": "Startuje / vypíná se",
+  "StateTransitional": "Startuje / Vypíná se",
   "StateOff": "Vypnutá",
   "StateUnknown": "Zjišťuji…",
   "NameNotResolved": "název nelze přeložit",

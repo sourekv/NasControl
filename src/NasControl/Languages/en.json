@@ -49,7 +49,7 @@
   "ColUser": "User",
 
   "StateRunning": "Running",
-  "StateTransitional": "Starting / shutting down",
+  "StateTransitional": "Starting / Shutting down",
   "StateOff": "Off",
   "StateUnknown": "Checking…",
   "NameNotResolved": "name not resolved",
