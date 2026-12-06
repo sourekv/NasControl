@@ -70,7 +70,6 @@ docs/SPECIFICATION.md         application specification
 src/NasControl/
   Languages/languages.json    list of languages (menu order, fallback)
   Languages/cs|en.json        one dictionary per language
-  Languages/Archive/          archived dictionaries (Slovak), not built in
   Localization/L.cs           loads the dictionaries, typed access to every text
   Models/NasStation.cs        station + config model
   Services/ConfigStore.cs     config.json load/save (atomic write)

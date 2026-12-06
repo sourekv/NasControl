@@ -135,7 +135,6 @@ Files (in `src/NasControl/Languages/`, embedded into the exe at build time):
 |---|---|
 | `languages.json` | The list of languages in menu order (`code`, native `name`) and the `fallback` code |
 | `cs.json`, `en.json` | One dictionary per language: a flat JSON object `"Key": "text"` |
-| `Archive/` | Archived dictionaries (Slovak since 1.5): not embedded, not offered, not tested; see `Archive/README.md` |
 
 Dictionary rules:
 
