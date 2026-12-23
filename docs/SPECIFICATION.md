@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.7 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 1.8 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -68,7 +68,7 @@ station's last known state is *Off*.
 
 ### 3.2 Menus
 
-**App**: Exit.
+**App**: Check for updates… (section 3.6) | Exit.
 
 **Stations** – general commands first, then the commands for the selected station:
 
@@ -170,6 +170,21 @@ the Windows display language, not the application setting.
 - Implemented in `src/NasControl/UI/Theme.cs` (palette, renderer) and `MainForm` (list drawing).
 - Limitations: standard Windows message boxes (confirmations, errors) are drawn by Windows and
   stay light; the up/down arrows of the port field stay light.
+
+### 3.6 Check for updates
+
+- *App → Check for updates…* is the only trigger; the app never checks in the background, and
+  never downloads or installs anything.
+- It reads the latest release from
+  `https://api.github.com/repos/sourekv/NasControl/releases/latest` (10 s timeout; drafts and
+  pre-releases are not included) and compares its tag with the version of the app as numbers.
+- Up to date → a message with the current version. Newer release → a dialog with both versions
+  and the buttons *Open release page* (opens the page in the browser) and *Later*.
+- No connection, timeout, HTTP error or unexpected answer → a warning with the reason; the app
+  keeps running.
+- The request contains only the fixed application name (`User-Agent: NasControl`, required by GitHub);
+  no version, user, PC or station data. As with any web request, GitHub sees the IP address.
+- Implemented in `src/NasControl/Services/UpdateChecker.cs`.
 
 ## 4. Station state
 

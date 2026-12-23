@@ -31,6 +31,7 @@
 
   "MenuApp": "&App",
   "MenuStations": "&Stations",
+  "MenuUpdates": "Check for &updates…",
   "MenuExit": "E&xit",
   "MenuSettings": "S&ettings",
   "MenuLanguage": "&Language",
@@ -65,6 +66,16 @@
 
   "RemoveCaption": "Remove station",
   "ConfirmRemove": "Remove station \"{name}\" from the list?\n\nThe NAS itself is not changed.",
+
+  "UpdateCaption": "Updates",
+  "UpdateNone": "You have the latest version ({current}).",
+  "UpdateAvailable": "Version {latest} is available",
+  "UpdateAvailableText": "You are using version {current}. The new version can be downloaded from the release page on GitHub.",
+  "UpdateOpenPage": "Open release page",
+  "UpdateLater": "Later",
+  "UpdateFailed": "Could not check for a new version.\n\n{reason}",
+  "UpdateTimeout": "GitHub did not answer in time. Check the internet connection.",
+  "UpdateBadAnswer": "GitHub returned an unexpected answer.",
 
   "WakeCaption": "Power on NAS",
   "NoMac": "Station \"{name}\" has no MAC address.\nAdd it in the station settings.",

@@ -121,6 +121,7 @@ public static class L
 
     public static string MenuApp => Text();
     public static string MenuStations => Text();
+    public static string MenuUpdates => Text();
     public static string MenuExit => Text();
     public static string MenuSettings => Text();
     public static string MenuLanguage => Text();
@@ -158,6 +159,18 @@ public static class L
 
     public static string RemoveCaption => Text();
     public static string ConfirmRemove(string name) => Format(nameof(ConfirmRemove), ("name", name));
+
+    // ------------------------------------------------------------ updates
+
+    public static string UpdateCaption => Text();
+    public static string UpdateNone(string current) => Format(nameof(UpdateNone), ("current", current));
+    public static string UpdateAvailable(string latest) => Format(nameof(UpdateAvailable), ("latest", latest));
+    public static string UpdateAvailableText(string current) => Format(nameof(UpdateAvailableText), ("current", current));
+    public static string UpdateOpenPage => Text();
+    public static string UpdateLater => Text();
+    public static string UpdateFailed(string reason) => Format(nameof(UpdateFailed), ("reason", reason));
+    public static string UpdateTimeout => Text();
+    public static string UpdateBadAnswer => Text();
 
     // ------------------------------------------------------------ wake
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Net;
 using System.Net.Sockets;
@@ -38,7 +39,7 @@ public sealed class MainForm : Form
     private readonly ToolStripButton _btnAdd, _btnEdit, _btnRemove, _btnWake, _btnShutdown, _btnRefresh;
 
     // Menu bar
-    private readonly ToolStripMenuItem _mnuApp, _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuExit;
+    private readonly ToolStripMenuItem _mnuApp, _mnuStations, _mnuAdd, _mnuEdit, _mnuRemove, _mnuWake, _mnuShutdown, _mnuRefresh, _mnuUpdates, _mnuExit;
     private readonly ToolStripMenuItem _mnuSettings, _mnuLanguage, _mnuConfirmWake, _mnuConfirmShutdown;
     private readonly Dictionary<string, ToolStripMenuItem> _mnuLanguages = new();
     private readonly ToolStripMenuItem _mnuLanguageWindows = new();
@@ -83,9 +84,10 @@ public sealed class MainForm : Form
         _mnuWake = new ToolStripMenuItem("", null, (_, _) => OnWake());
         _mnuShutdown = new ToolStripMenuItem("", null, (_, _) => OnShutdown());
         _mnuRefresh = new ToolStripMenuItem("", null, (_, _) => OnRefreshClick()) { ShortcutKeyDisplayString = "F5" };
+        _mnuUpdates = new ToolStripMenuItem("", null, (_, _) => OnCheckUpdates());
         _mnuExit = new ToolStripMenuItem("", null, (_, _) => Close());
         _mnuApp = new ToolStripMenuItem();
-        _mnuApp.DropDownItems.Add(_mnuExit);
+        _mnuApp.DropDownItems.AddRange(new ToolStripItem[] { _mnuUpdates, new ToolStripSeparator(), _mnuExit });
         // General commands first, then the commands for the selected station (their texts name it).
         _mnuStations = new ToolStripMenuItem();
         _mnuStations.DropDownItems.AddRange(new ToolStripItem[]
@@ -378,6 +380,7 @@ public sealed class MainForm : Form
         _mnuStations.Text = L.MenuStations;
         _mnuAdd.Text = _ctxAdd.Text = L.AddMenu;
         _mnuRefresh.Text = L.RefreshMenu;
+        _mnuUpdates.Text = L.MenuUpdates;
         _mnuExit.Text = L.MenuExit;
         _mnuSettings.Text = L.MenuSettings;
         _mnuLanguage.Text = L.MenuLanguage;
@@ -883,6 +886,60 @@ public sealed class MainForm : Form
             TaskCanceledException => L.Timeout(server),
             _ => ex.Message,
         };
+    }
+
+    // ---------------------------------------------------------------- updates
+
+    /// <summary>Asks GitHub for the latest release and offers its page; never downloads anything.</summary>
+    private async void OnCheckUpdates()
+    {
+        _mnuUpdates.Enabled = false;
+        try
+        {
+            var current = UpdateChecker.CurrentVersion;
+            var latest = await UpdateChecker.GetLatestVersionAsync(_closing.Token);
+            if (IsDisposed)
+                return;
+            if (latest <= current)
+                MessageBox.Show(this, L.UpdateNone(current.ToString()), L.UpdateCaption, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            else if (AskOpenReleasePage(latest, current))
+                Process.Start(new ProcessStartInfo(UpdateChecker.ReleasePage) { UseShellExecute = true })?.Dispose();
+        }
+        catch (OperationCanceledException) when (_closing.IsCancellationRequested)
+        {
+            // window is closing
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed)
+                ShowWarning(L.UpdateFailed(ex switch
+                {
+                    OperationCanceledException => L.UpdateTimeout,
+                    FormatException => L.UpdateBadAnswer,
+                    _ => ex.Message,
+                }));
+        }
+        finally
+        {
+            if (!IsDisposed)
+                _mnuUpdates.Enabled = true;
+        }
+    }
+
+    private bool AskOpenReleasePage(Version latest, Version current)
+    {
+        var open = new TaskDialogButton(L.UpdateOpenPage);
+        var page = new TaskDialogPage
+        {
+            Caption = L.UpdateCaption,
+            Heading = L.UpdateAvailable(latest.ToString()),
+            Text = L.UpdateAvailableText(current.ToString()),
+            Icon = TaskDialogIcon.Information,
+            Buttons = { open, new TaskDialogButton(L.UpdateLater) },
+            DefaultButton = open,
+            AllowCancel = true,
+        };
+        return TaskDialog.ShowDialog(this, page) == open;
     }
 
     // ---------------------------------------------------------------- dialogs

@@ -23,6 +23,10 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
   without restart.
 - Light / dark theme, following the Windows app mode by default (*Settings → Theme*).
 - Optional list columns (DSM address, MAC, user) can be shown or hidden in *Settings → Visible columns*.
+- **Check for updates** (*App* menu) compares the app with the latest release on GitHub and offers to
+  open the release page. It runs only when you choose it; the app never downloads or installs
+  anything by itself and sends no data about you, your PC or your stations. The menu item is the
+  only part of the app that connects to the internet.
 - DSM self-signed certificates are accepted.
 - Readable error messages for DSM error codes (400 wrong password, 401 account disabled,
   402 no permission, 403/404 2-step verification, 105 not an administrator, …).
@@ -77,10 +81,11 @@ src/NasControl/
   Services/WakeOnLan.cs       magic packet
   Services/StatusProbe.cs     TCP + ping state detection
   Services/DsmClient.cs       DSM Web API (login, shutdown, logout)
+  Services/UpdateChecker.cs   latest release on GitHub
   UI/MainForm.cs              main window
   UI/StationEditForm.cs       add/edit dialog
   UI/InputDialog.cs           password / 2FA prompt
-tests/NasControl.Tests/       dictionary consistency tests
+tests/NasControl.Tests/       tests (dictionaries, dialogs, menu names, update check)
 ```
 
 To add a language, copy `en.json` to `<code>.json`, translate it and add the language to

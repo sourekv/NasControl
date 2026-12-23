@@ -31,6 +31,7 @@
 
   "MenuApp": "&Aplikace",
   "MenuStations": "&Stanice",
+  "MenuUpdates": "Zkontrolovat &aktualizace…",
   "MenuExit": "&Konec",
   "MenuSettings": "&Nastavení",
   "MenuLanguage": "&Jazyk",
@@ -65,6 +66,16 @@
 
   "RemoveCaption": "Odebrat stanici",
   "ConfirmRemove": "Odebrat stanici „{name}“ ze seznamu?\n\nNAS samotný zůstane beze změny.",
+
+  "UpdateCaption": "Aktualizace",
+  "UpdateNone": "Máte nejnovější verzi ({current}).",
+  "UpdateAvailable": "Je k dispozici nová verze {latest}",
+  "UpdateAvailableText": "Používáte verzi {current}. Novou verzi stáhnete ze stránky vydání na GitHubu.",
+  "UpdateOpenPage": "Otevřít stránku vydání",
+  "UpdateLater": "Později",
+  "UpdateFailed": "Novou verzi se nepodařilo zjistit.\n\n{reason}",
+  "UpdateTimeout": "GitHub neodpověděl včas. Zkontrolujte připojení k internetu.",
+  "UpdateBadAnswer": "GitHub vrátil neočekávanou odpověď.",
 
   "WakeCaption": "Zapnout NAS",
   "NoMac": "Stanice „{name}“ nemá vyplněnou MAC adresu.\nDoplňte ji v úpravě stanice.",
