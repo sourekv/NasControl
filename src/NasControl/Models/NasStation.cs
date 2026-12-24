@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace NasControl.Models;
 
-/// <summary>One Synology NAS as stored in config.json.</summary>
+/// <summary>One station as stored in config.json.</summary>
 public sealed class NasStation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -19,16 +19,6 @@ public sealed class NasStation
 
     [JsonIgnore]
     public bool HasPassword => !string.IsNullOrEmpty(ProtectedPassword);
-
-    [JsonIgnore]
-    public string DsmUrl
-    {
-        get
-        {
-            var host = Host.Contains(':') && !Host.StartsWith('[') ? $"[{Host}]" : Host;
-            return $"{(UseHttps ? "https" : "http")}://{host}:{Port}/";
-        }
-    }
 
     public NasStation Clone() => (NasStation)MemberwiseClone();
 }

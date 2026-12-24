@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -34,6 +33,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private readonly AppConfig _config;
     private readonly IDialogs _dialogs;
+    private readonly IStationShutdown _shutdown;
     private readonly DispatcherTimer _timer = new() { Interval = RefreshInterval };
     private readonly CancellationTokenSource _closing = new();
     private bool _refreshing;
@@ -43,10 +43,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private Func<string> _status = () => "";
     private Func<string> _action = () => "";
 
-    public MainViewModel(AppConfig config, IDialogs dialogs)
+    public MainViewModel(AppConfig config, IDialogs dialogs, IStationShutdown shutdown)
     {
         _config = config;
         _dialogs = dialogs;
+        _shutdown = shutdown;
         foreach (var station in config.Stations)
             Stations.Add(CreateCard(station));
 
@@ -339,60 +340,33 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         card.BeginAction(StationActivity.ShuttingDown);
-        var sent = false;
-        using var dsm = new DsmClient(s);
+        ShutdownResult result;
         try
         {
-            string sid;
-            try
-            {
-                sid = await dsm.LoginAsync(s.UserName, password, null, _closing.Token);
-            }
-            catch (DsmException ex) when (ex.Code == 403)
-            {
-                var otp = _dialogs.Ask(L.OtpTitle, L.OtpPrompt(s.UserName), secret: false);
-                if (otp is null)
-                    return;
-                sid = await dsm.LoginAsync(s.UserName, password, otp.Trim(), _closing.Token);
-            }
-
-            // Success is only reported in the status line; errors below open a dialog.
-            var confirmed = await dsm.ShutdownAsync(sid, _closing.Token);
-            sent = true;
-            card.ActionSent(DateTime.Now);
-            SetAction(() => confirmed ? L.ShutdownConfirmed(s.Name) : L.ShutdownUnconfirmed(s.Name));
+            result = await _shutdown.ShutdownAsync(s, password,
+                () => _dialogs.Ask(L.OtpTitle, L.OtpPrompt(s.UserName), secret: false), _closing.Token);
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested)
         {
-            // window is closing
+            return; // window is closing
         }
         catch (Exception ex)
         {
             card.ActionFailed();
-            _dialogs.Error(L.ShutdownFailed(s.Name, Describe(ex, dsm.BaseUri)));
+            _dialogs.Error(L.ShutdownFailed(s.Name, _shutdown.Describe(ex, s)));
+            await RefreshAsync();
+            return;
         }
-        finally
-        {
-            if (!sent)
-                card.ActionFailed();
-        }
-        await RefreshAsync();
-    }
 
-    private static string Describe(Exception ex, Uri baseUri)
-    {
-        var server = baseUri.GetLeftPart(UriPartial.Authority);
-        return ex switch
+        if (result == ShutdownResult.Cancelled)
         {
-            DsmException d => d.Message,
-            InvalidDataException d => d.Message,
-            HttpRequestException { StatusCode: { } code } => L.HttpStatus(server, (int)code),
-            HttpRequestException { InnerException: SocketException { SocketErrorCode: SocketError.ConnectionRefused } } =>
-                L.DsmRefused(server),
-            HttpRequestException h => L.CannotConnect(server, h.InnerException?.Message ?? h.Message),
-            TaskCanceledException => L.Timeout(server),
-            _ => ex.Message,
-        };
+            card.ActionFailed();
+            return;
+        }
+        // Success is only reported in the status line; errors above open a dialog.
+        card.ActionSent(DateTime.Now);
+        SetAction(() => result == ShutdownResult.Confirmed ? L.ShutdownConfirmed(s.Name) : L.ShutdownUnconfirmed(s.Name));
+        await RefreshAsync();
     }
 
     // ---------------------------------------------------------------- updates

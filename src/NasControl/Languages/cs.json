@@ -1,6 +1,4 @@
 {
-  "AppTitle": "NAS Control – ovládání Synology NAS",
-
   "AddTip": "Přidat stanici (Ins)",
   "RefreshTip": "Zjistit stav všech stanic (F5)",
   "SettingsTip": "Nastavení",
@@ -64,10 +62,10 @@
   "WakeFailed": "Paket Wake-on-LAN se nepodařilo odeslat:\n{message}",
 
   "ShutdownCaption": "Vypnout NAS",
-  "NoUser": "Stanice „{name}“ nemá vyplněného uživatele.\nDoplňte účet DSM (člen skupiny administrators) v úpravě stanice.",
+  "NoUser": "Stanice „{name}“ nemá vyplněného uživatele.\nV úpravě stanice doplňte účet správce (na Synology člen skupiny administrators).",
   "ConfirmShutdown": "Opravdu vypnout stanici „{name}“ ({host})?\n\nVšechny služby NAS se ukončí a připojení k němu se přeruší.",
   "PasswordUndecryptable": "Uložené heslo nejde dešifrovat (konfigurace byla nejspíš vytvořena jiným uživatelem Windows nebo na jiném počítači).\n\nZadejte heslo znovu v úpravě stanice.",
-  "PasswordTitle": "Heslo k DSM",
+  "PasswordTitle": "Heslo stanice",
   "PasswordPrompt": "Heslo účtu „{user}“ na stanici „{name}“:",
   "OtpTitle": "Dvoufázové ověření",
   "OtpPrompt": "Účet „{user}“ má zapnuté dvoufázové ověření.\nZadejte šestimístný kód z ověřovací aplikace:",
@@ -90,7 +88,7 @@
   "EditEditTitle": "Upravit stanici – {name}",
   "FieldName": "Název:",
   "FieldHost": "IP adresa / hostname:",
-  "FieldPort": "Port DSM:",
+  "FieldPort": "Port:",
   "UseHttps": "Použít HTTPS",
   "FieldMac": "MAC adresa:",
   "FieldBroadcast": "Broadcast adresa:",
@@ -104,7 +102,7 @@
   "ErrBroadcast": "Broadcast adresa musí být IPv4 adresa, např. 192.168.1.255.",
 
   "DsmNoSid": "DSM potvrdil přihlášení, ale nevrátil ID relace.",
-  "DsmNotDsm": "Server neodpověděl jako DSM Web API (zkontrolujte adresu, port a HTTPS).",
+  "DsmNotDsm": "Server neodpověděl jako DSM Web API. Zkontrolujte adresu, port a HTTPS. Vypínání zatím funguje jen se Synology.",
   "DsmLoginError.400": "Nesprávné uživatelské jméno nebo heslo.",
   "DsmLoginError.401": "Účet je zakázaný.",
   "DsmLoginError.402": "Účet nemá oprávnění k přihlášení.",

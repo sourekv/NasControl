@@ -8,8 +8,8 @@ namespace NasControl.Services;
 public enum NasState
 {
     Unknown,
-    Running,       // DSM TCP port accepts connections
-    Transitional,  // answers ping, DSM port closed: booting or shutting down
+    Running,       // TCP port accepts connections
+    Transitional,  // answers ping, TCP port closed: booting or shutting down
     Off,           // neither
 }
 

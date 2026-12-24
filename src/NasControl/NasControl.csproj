@@ -12,8 +12,8 @@
 
     <Product>NAS Control</Product>
     <AssemblyTitle>NAS Control</AssemblyTitle>
-    <Description>Wake-on-LAN and shutdown for Synology NAS stations</Description>
-    <Version>2.0.0</Version>
+    <Description>Wake-on-LAN and shutdown for NAS stations</Description>
+    <Version>2.0.1</Version>
 
     <!-- Single self-contained .exe, no .NET runtime needed on the target PC. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

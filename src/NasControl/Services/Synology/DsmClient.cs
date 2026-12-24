@@ -3,7 +3,7 @@ using System.Text.Json;
 using NasControl.Localization;
 using NasControl.Models;
 
-namespace NasControl.Services;
+namespace NasControl.Services.Synology;
 
 /// <summary>DSM returned success=false. Message is a user-facing localized text.</summary>
 public sealed class DsmException : Exception
@@ -35,7 +35,13 @@ public sealed class DsmClient : IDisposable
             },
         };
         _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
-        BaseUri = new Uri(new Uri(station.DsmUrl), "webapi/");
+        BaseUri = new Uri(UrlOf(station), "webapi/");
+    }
+
+    public static Uri UrlOf(NasStation station)
+    {
+        var host = station.Host.Contains(':') && !station.Host.StartsWith('[') ? $"[{station.Host}]" : station.Host;
+        return new Uri($"{(station.UseHttps ? "https" : "http")}://{host}:{station.Port}/");
     }
 
     public void Dispose() => _http.Dispose();

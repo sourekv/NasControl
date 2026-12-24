@@ -96,7 +96,6 @@ public static class L
 
     // ------------------------------------------------------------ main window
 
-    public static string AppTitle => Text();
 
     public static string AddTip => Text();
     public static string RefreshTip => Text();

@@ -2,6 +2,7 @@ using System.Windows;
 using NasControl.Localization;
 using NasControl.Models;
 using NasControl.Services;
+using NasControl.Services.Synology;
 using NasControl.ViewModels;
 using NasControl.Views;
 
@@ -35,7 +36,7 @@ public partial class App : Application
         ThemeManager.Start(config.Theme);
 
         var window = new MainWindow();
-        var viewModel = new MainViewModel(config, new Dialogs(window));
+        var viewModel = new MainViewModel(config, new Dialogs(window), new SynologyShutdown());
         window.DataContext = viewModel;
         window.Closed += (_, _) => viewModel.Dispose();
         MainWindow = window;

@@ -1,16 +1,20 @@
 # NAS Control – Application Specification
 
-Version 2.0 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 2.0.1 · Windows 10/11 desktop application for powering NAS stations on and off.
 
 ## 1. Purpose and scope
 
-NAS Control lets one Windows user manage several Synology NAS stations from a single window:
+NAS Control lets one Windows user manage several NAS stations from a single window:
 
 - see at a glance whether each station is running, starting / shutting down, or off,
 - power a station on with Wake-on-LAN,
-- shut a station down cleanly through the DSM Web API.
+- shut a station down cleanly through its own system.
 
-Out of scope: anything else DSM offers (file access, updates, monitoring beyond reachability),
+Power on and state detection work with any device that supports Wake-on-LAN and has an open TCP port.
+Shutdown is specific to the NAS system; the only one implemented is Synology DSM. The app was tested
+only with Synology NAS stations.
+
+Out of scope: anything else the NAS offers (file access, updates, monitoring beyond reachability),
 remote access across the internet, multiple Windows users sharing one configuration.
 
 ## 2. Platform and distribution
@@ -39,7 +43,7 @@ From top to bottom:
    - the round **power button** with its action written below it,
    - small Edit and Remove icons in the corner; the same commands are in the card's right-click menu.
 
-   MAC address, DSM port and user are only in the station dialog. With no station the window shows
+   MAC address, port and user are only in the station dialog. With no station the window shows
    a short hint and an *Add station* button.
 
 3. **Status lines** – two parts:
@@ -55,7 +59,7 @@ From top to bottom:
 
 | State | Button | Action |
 |---|---|---|
-| Running | amber, *Shut down* | Shutdown through DSM (section 6) |
+| Running | amber, *Shut down* | Shutdown (section 6) |
 | Off | grey, *Power on* | Wake-on-LAN (section 5) |
 | Checking…, Starting / Shutting down, Waking…, Shutting down… | disabled, *Please wait* | – |
 
@@ -92,11 +96,11 @@ All settings are saved to the configuration file immediately.
 |---|---|
 | Name | Required |
 | IP address / hostname | Required, no spaces, no `/` (no `http://`, no port) |
-| DSM port | 1–65535. Default 5001. |
+| Port | 1–65535. TCP port used for the state and for shutdown. Default 5001 (Synology DSM, HTTPS). |
 | Use HTTPS | Default on. Toggling switches the port between 5000 and 5001 if it is at the other default. |
 | MAC address | Optional (required only for Power on). 12 hex digits; separators `:` `-` `.` or none. Stored as `AA:BB:CC:DD:EE:FF`. |
 | Broadcast address | IPv4. Empty means `255.255.255.255`. |
-| User | DSM account used for shutdown |
+| User | Account used for shutdown |
 | Password | Masked. With a stored password the field shows a fixed-length mask (8 characters, not the real length; the password is not decrypted). Entering the field selects the mask, so typing replaces it. Untouched or emptied = keep the stored password. The *Delete stored password* checkbox (shown only when a password is stored) clears the mask and removes the password on Save. Without a stored password the app asks for it at shutdown and does not save it (section 6). |
 
 Invalid input shows a message in the dialog and focuses the offending field; the dialog stays open.
@@ -173,7 +177,7 @@ the previous one is still running.
 Order of checks for one station:
 
 1. Resolve the hostname (3 s timeout; IPv4 preferred). Failure → **Off (name not resolved)**.
-2. TCP connect to the DSM port (2 s timeout). Success → **Running** (green).
+2. TCP connect to the station port (2 s timeout). Success → **Running** (green).
 3. ICMP ping (1.5 s timeout). Success → **Starting / Shutting down** (orange).
 4. Otherwise → **Off** (grey).
 
@@ -188,11 +192,15 @@ After an action the state text is **Waking…** or **Shutting down…** with an 
    UDP broadcast to the station's broadcast address, port **9**, three times 100 ms apart.
 4. The status line reports that the packet was sent (no dialog); the state is re-checked.
 
-Notes for users (also in the README): WoL must be enabled in DSM; `255.255.255.255` leaves only
+Notes for users (also in the README): WoL must be enabled on the NAS; `255.255.255.255` leaves only
 through the default network adapter, so on PCs with several adapters the subnet broadcast
 (e.g. `192.168.1.255`) is more reliable; WoL works only inside the local network segment.
 
-## 6. Shut down (DSM Web API)
+## 6. Shut down (Synology DSM Web API)
+
+The app calls shutdown only through the interface `Services/IStationShutdown.cs`. Everything specific
+to Synology (requests, error codes, descriptions of errors) is in `Services/Synology`; another NAS
+system would be another implementation of the interface.
 
 1. The station must have a user, otherwise a warning is shown. (The button is available only while
    the station is *Running*.)

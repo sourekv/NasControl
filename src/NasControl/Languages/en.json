@@ -1,6 +1,4 @@
 {
-  "AppTitle": "NAS Control – Synology NAS power control",
-
   "AddTip": "Add station (Ins)",
   "RefreshTip": "Check all stations (F5)",
   "SettingsTip": "Settings",
@@ -64,10 +62,10 @@
   "WakeFailed": "The Wake-on-LAN packet could not be sent:\n{message}",
 
   "ShutdownCaption": "Shut down NAS",
-  "NoUser": "Station \"{name}\" has no user.\nAdd a DSM account (member of the administrators group) in the station settings.",
+  "NoUser": "Station \"{name}\" has no user.\nAdd an administrator account in the station settings (on Synology a member of the administrators group).",
   "ConfirmShutdown": "Really shut down station \"{name}\" ({host})?\n\nAll NAS services will stop and connections to it will be dropped.",
   "PasswordUndecryptable": "The stored password cannot be decrypted (the configuration was probably created by another Windows user or on another PC).\n\nEnter the password again in the station settings.",
-  "PasswordTitle": "DSM password",
+  "PasswordTitle": "Station password",
   "PasswordPrompt": "Password of account \"{user}\" on station \"{name}\":",
   "OtpTitle": "2-step verification",
   "OtpPrompt": "Account \"{user}\" has 2-step verification enabled.\nEnter the 6-digit code from your authenticator app:",
@@ -90,7 +88,7 @@
   "EditEditTitle": "Edit station – {name}",
   "FieldName": "Name:",
   "FieldHost": "IP address / hostname:",
-  "FieldPort": "DSM port:",
+  "FieldPort": "Port:",
   "UseHttps": "Use HTTPS",
   "FieldMac": "MAC address:",
   "FieldBroadcast": "Broadcast address:",
@@ -104,7 +102,7 @@
   "ErrBroadcast": "The broadcast address must be an IPv4 address, e.g. 192.168.1.255.",
 
   "DsmNoSid": "DSM accepted the login but returned no session id.",
-  "DsmNotDsm": "The server did not answer like the DSM Web API (check address, port and HTTPS).",
+  "DsmNotDsm": "The server did not answer like the DSM Web API. Check the address, port and HTTPS. Shutdown works only with Synology so far.",
   "DsmLoginError.400": "Wrong user name or password.",
   "DsmLoginError.401": "The account is disabled.",
   "DsmLoginError.402": "The account is not permitted to log in.",

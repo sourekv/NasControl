@@ -1,6 +1,6 @@
 # NAS Control
 
-Small Windows 10/11 desktop app for powering several Synology NAS stations on and off.
+Small Windows 10/11 desktop app for powering several NAS stations on and off.
 The user interface is in Czech or English (switchable in the settings menu).
 
 Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
@@ -11,14 +11,14 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
 - One card per station with its name, state and a single power button: it turns a running station off
   and a station that is off on. The look is shared with TasmoPanel and WinDok.
-- Per station: name, IP/hostname, DSM port, HTTPS on/off, MAC, broadcast address, user, password
+- Per station: name, IP/hostname, port, HTTPS on/off, MAC, broadcast address, user, password
   (in the edit dialog; the card shows the address as a tooltip).
 - Live state of every station, refreshed every 15 s (and on F5) without freezing the window:
-  - **Running** – the DSM TCP port accepts connections,
-  - **Starting / Shutting down** – answers ping, DSM port closed,
+  - **Running** – the TCP port accepts connections,
+  - **Starting / Shutting down** – answers ping, TCP port closed,
   - **Off** – neither.
 - **Power on** – Wake-on-LAN magic packet (6 × 0xFF + 16 × MAC) sent as UDP broadcast to port 9.
-- **Shut down** – DSM Web API: `SYNO.API.Auth` login (version 3), then `SYNO.Core.System` `shutdown`
+- **Shut down** – through the NAS system, so services stop cleanly. Synology DSM Web API: `SYNO.API.Auth` login (version 3), then `SYNO.Core.System` `shutdown`
   (version 1) via `/webapi/entry.cgi`. The API path is taken from `SYNO.API.Info` when available.
   If the account has 2-step verification enabled, the app asks for the one-time code.
 - After either action the button waits until the station gets there (3 minutes at most), so the command
@@ -35,6 +35,16 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 - Readable error messages for DSM error codes (400 wrong password, 401 account disabled,
   402 no permission, 403/404 2-step verification, 105 not an administrator, …).
 
+## Compatibility
+
+| Function | Works with |
+|---|---|
+| Power on | any device with Wake-on-LAN |
+| State | any device with an open TCP port (set it as the port of the station) |
+| Shut down | Synology NAS (DSM) |
+
+Tested only with Synology NAS stations.
+
 ## Configuration and passwords
 
 Configuration lives in `%APPDATA%\NasControl\config.json`
@@ -49,7 +59,7 @@ The DSM account used for shutdown must be a member of the `administrators` group
 
 ## Wake-on-LAN notes
 
-- Enable WoL on the NAS: *Control Panel → Hardware & Power → General → Enable WOL on LAN x*.
+- Enable WoL on the NAS, on Synology: *Control Panel → Hardware & Power → General → Enable WOL on LAN x*.
 - `255.255.255.255` only leaves through the PC's default network adapter. If the PC has several
   adapters (VPN, Hyper-V, Wi-Fi + Ethernet), use the subnet broadcast, e.g. `192.168.1.255`.
 - WoL only works within the local network segment (not across routers without extra setup).
@@ -84,7 +94,8 @@ src/NasControl/
   Services/PasswordProtector  DPAPI encrypt/decrypt
   Services/WakeOnLan.cs       magic packet
   Services/StatusProbe.cs     TCP + ping state detection
-  Services/DsmClient.cs       DSM Web API (login, shutdown, logout)
+  Services/IStationShutdown   what the app needs from a NAS system to shut a station down
+  Services/Synology/          its only implementation: DSM Web API (login, shutdown, logout)
   Services/UpdateChecker.cs   latest release on GitHub
   Services/ThemeManager.cs    light / dark colours, follows Windows
   ViewModels/MainViewModel    stations, actions, settings
@@ -94,7 +105,7 @@ src/NasControl/
   Views/StationDialog.xaml    add/edit dialog
   Views/InputDialog.xaml      password / 2FA prompt
   Views/MessageDialog.xaml    messages and questions
-tests/NasControl.Tests/       tests (dictionaries, station dialog, card states, update check)
+tests/NasControl.Tests/       tests (dictionaries, station dialog, card states, shutdown, update check)
 ```
 
 To add a language, copy `en.json` to `<code>.json`, translate it and add the language to
