@@ -1,7 +1,10 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Windows.Data;
+using System.Windows.Markup;
 
 namespace NasControl.Localization;
 
@@ -15,7 +18,7 @@ public sealed record LanguageInfo(string Code, string Name);
 ///
 /// Each property/method below is one key; the key is the member name unless stated otherwise.
 /// Texts are read on every access, so switching <see cref="Current"/> and re-reading the
-/// texts switches the UI language (see MainForm.ApplyTexts).
+/// texts switches the UI language (XAML does it by itself with <see cref="T"/>).
 /// </summary>
 public static class L
 {
@@ -46,8 +49,13 @@ public static class L
                 throw new ArgumentException($"Unsupported language '{value}'.", nameof(value));
             _texts = LoadDictionary(value);
             _current = value;
+            Loc.Instance.Refresh();
+            LanguageChanged?.Invoke();
         }
     }
+
+    /// <summary>Raised after <see cref="Current"/> was set.</summary>
+    public static event Action? LanguageChanged;
 
     public static bool IsSupported(string? code) => List.Languages.Any(l => l.Code == code);
 
@@ -90,42 +98,27 @@ public static class L
 
     public static string AppTitle => Text();
 
-    public static string Add => Text();
-    public static string AddMenu => Text();
     public static string AddTip => Text();
-    public static string Edit => Text();
-    public static string EditMenu => Text();
-    public static string EditTip => Text();
-    public static string Remove => Text();
-    public static string RemoveMenu => Text();
-    public static string RemoveTip => Text();
-    public static string Wake => Text();
-    public static string WakeMenu => Text();
-    public static string WakeTip => Text();
-    public static string Shutdown => Text();
-    public static string ShutdownMenu => Text();
-    public static string ShutdownTip => Text();
-    public static string Refresh => Text();
-    public static string RefreshMenu => Text();
     public static string RefreshTip => Text();
+    public static string SettingsTip => Text();
+    public static string AddMenu => Text();
+    public static string EditMenu => Text();
+    public static string RemoveMenu => Text();
+    public static string EditTip => Text();
+    public static string RemoveTip => Text();
+    public static string PowerWait => Text();
+    public static string EmptyTitle => Text();
+    public static string EmptyHint => Text();
+    public static string EmptyAdd => Text();
+    public static string MacHint => Text();
+    public static string ErrPort => Text();
 
-    // Variants naming the selected station (menus and toolbar tooltips).
-    public static string EditMenuNamed(string name) => Format(nameof(EditMenuNamed), ("name", name));
-    public static string EditTipNamed(string name) => Format(nameof(EditTipNamed), ("name", name));
-    public static string RemoveMenuNamed(string name) => Format(nameof(RemoveMenuNamed), ("name", name));
-    public static string RemoveTipNamed(string name) => Format(nameof(RemoveTipNamed), ("name", name));
-    public static string WakeMenuNamed(string name) => Format(nameof(WakeMenuNamed), ("name", name));
-    public static string WakeTipNamed(string name) => Format(nameof(WakeTipNamed), ("name", name));
-    public static string ShutdownMenuNamed(string name) => Format(nameof(ShutdownMenuNamed), ("name", name));
-    public static string ShutdownTipNamed(string name) => Format(nameof(ShutdownTipNamed), ("name", name));
+    public static string Remove => Text();
+    public static string Wake => Text();
+    public static string Shutdown => Text();
 
-    public static string MenuApp => Text();
-    public static string MenuStations => Text();
     public static string MenuUpdates => Text();
-    public static string MenuExit => Text();
-    public static string MenuSettings => Text();
     public static string MenuLanguage => Text();
-    public static string MenuColumns => Text();
     public static string MenuTheme => Text();
     /// <summary>"Use Windows setting (current value)" – first item of the Language and Theme submenus.</summary>
     public static string FollowWindowsAs(string current) => Format(nameof(FollowWindowsAs), ("current", current));
@@ -133,12 +126,6 @@ public static class L
     public static string ThemeDark => Text();
     public static string MenuConfirmWake => Text();
     public static string MenuConfirmShutdown => Text();
-
-    public static string ColState => Text();
-    public static string ColName => Text();
-    public static string ColAddress => Text();
-    public static string ColMac => Text();
-    public static string ColUser => Text();
 
     public static string StateRunning => Text();
     public static string StateTransitional => Text();
@@ -177,9 +164,8 @@ public static class L
     public static string WakeCaption => Text();
     public static string NoMac(string name) => Format(nameof(NoMac), ("name", name));
 
-    public static string ConfirmWake(string name, string broadcast, int port, string mac, bool alreadyRunning) =>
-        Format(nameof(ConfirmWake), ("name", name), ("broadcast", broadcast), ("port", port), ("mac", mac))
-        + (alreadyRunning ? "\n\n" + Get("ConfirmWakeAlreadyRunning") : "");
+    public static string ConfirmWake(string name, string broadcast, int port, string mac) =>
+        Format(nameof(ConfirmWake), ("name", name), ("broadcast", broadcast), ("port", port), ("mac", mac));
 
     public static string WakeSent(string name) => Format(nameof(WakeSent), ("name", name));
     public static string WakeFailed(string message) => Format(nameof(WakeFailed), ("message", message));
@@ -200,7 +186,6 @@ public static class L
     public static string HttpStatus(string server, int code) => Format(nameof(HttpStatus), ("server", server), ("code", code));
     public static string CannotConnect(string server, string detail) => Format(nameof(CannotConnect), ("server", server), ("detail", detail));
     public static string DsmRefused(string server) => Format(nameof(DsmRefused), ("server", server));
-    public static string ShutdownTransitional(string name) => Format(nameof(ShutdownTransitional), ("name", name));
     public static string Timeout(string server) => Format(nameof(Timeout), ("server", server));
 
     // ------------------------------------------------------------ common
@@ -221,13 +206,11 @@ public static class L
     public static string FieldPort => Text();
     public static string UseHttps => Text();
     public static string FieldMac => Text();
-    public static string MacPlaceholder => Text();
     public static string FieldBroadcast => Text();
     public static string BroadcastHint => Text();
     public static string FieldUser => Text();
     public static string FieldPassword => Text();
     public static string ClearPassword => Text();
-    public static string InvalidCaption => Text();
     public static string ErrName => Text();
     public static string ErrHost => Text();
     public static string ErrMac => Text();
@@ -260,4 +243,30 @@ public static class L
         100 or 101 or 102 or 103 or 104 or 105 or 106 or 107 or 119 => Get($"DsmError.{code}"),
         _ => Format("DsmErrorOther", ("code", code)),
     };
+}
+
+/// <summary>Indexer source for XAML bindings: <c>{Binding [Key], Source={x:Static loc:Loc.Instance}}</c>.</summary>
+public sealed class Loc : INotifyPropertyChanged
+{
+    public static Loc Instance { get; } = new();
+
+    public string this[string key] => L.Get(key);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(Binding.IndexerName));
+}
+
+/// <summary>XAML shortcut for a live localized text: <c>Text="{loc:T Key}"</c>.</summary>
+[MarkupExtensionReturnType(typeof(string))]
+public sealed class T : MarkupExtension
+{
+    public T() { }
+    public T(string key) => Key = key;
+
+    [ConstructorArgument("key")]
+    public string Key { get; set; } = "";
+
+    public override object ProvideValue(IServiceProvider serviceProvider) =>
+        new Binding($"[{Key}]") { Source = Loc.Instance, Mode = BindingMode.OneWay }.ProvideValue(serviceProvider);
 }

@@ -6,8 +6,11 @@ namespace NasControl.Services;
 /// <summary>Loads and saves %APPDATA%\NasControl\config.json.</summary>
 public static class ConfigStore
 {
-    public static string FolderPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NasControl");
+    /// <summary>NASCONTROL_CONFIG_DIR replaces the folder, so the app can be tried without the real stations.</summary>
+    public static string FolderPath { get; } =
+        Environment.GetEnvironmentVariable("NASCONTROL_CONFIG_DIR") is { Length: > 0 } folder
+            ? folder
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NasControl");
 
     public static string FilePath { get; } = Path.Combine(FolderPath, "config.json");
 

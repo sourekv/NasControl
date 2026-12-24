@@ -3,18 +3,17 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>NasControl</RootNamespace>
     <AssemblyName>NasControl</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
 
     <Product>NAS Control</Product>
     <AssemblyTitle>NAS Control</AssemblyTitle>
     <Description>Wake-on-LAN and shutdown for Synology NAS stations</Description>
-    <Version>1.8.0</Version>
+    <Version>2.0.0</Version>
 
     <!-- Single self-contained .exe, no .NET runtime needed on the target PC. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -27,6 +26,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Window icon (the .exe icon comes from ApplicationIcon). -->
+    <Resource Include="Assets\app.ico" />
     <!-- Language list and one dictionary per language, see Localization/L.cs. -->
     <EmbeddedResource Include="Languages\*.json" LogicalName="NasControl.Languages.%(Filename)%(Extension)" />
   </ItemGroup>

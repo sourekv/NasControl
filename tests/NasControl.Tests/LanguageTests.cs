@@ -1,4 +1,6 @@
+using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using NasControl.Localization;
 using Xunit;
@@ -75,6 +77,19 @@ public class LanguageTests
             L.Current = previous;
         }
     }
+
+    [Fact]
+    public void EveryTextInXaml_HasAKey()
+    {
+        var views = Path.Combine(SourceFolder(), "..", "..", "src", "NasControl", "Views");
+        var keys = Directory.GetFiles(views, "*.xaml")
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\{loc:T (\w+)\}"))
+            .Select(m => m.Groups[1].Value).ToHashSet();
+        Assert.NotEmpty(keys);
+        Assert.Empty(keys.Except(L.LoadDictionary(L.FallbackCode).Keys));
+    }
+
+    private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
     private static HashSet<string> Placeholders(string text) =>
         Regex.Matches(text, @"\{(\w+)\}").Select(m => m.Groups[1].Value).ToHashSet();

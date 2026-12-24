@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 1.8 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
+Version 2.0 · Windows 10/11 desktop application for powering Synology NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -18,88 +18,71 @@ remote access across the internet, multiple Windows users sharing one configurat
 | Item | Value |
 |---|---|
 | OS | Windows 10 or 11, x64 |
-| Technology | .NET 10, Windows Forms |
+| Technology | .NET 10, WPF |
 | Distribution | One self-contained `NasControl.exe` (~63 MB); no runtime installation required |
 | Icon | Embedded application icon, so the exe can be pinned to the taskbar |
-| DPI | Per-monitor DPI aware (PerMonitorV2) |
+| DPI | Scales with the Windows display setting (WPF, system DPI aware) |
 | Installation | None – copy the exe anywhere and run it |
 
 ## 3. User interface
 
 ### 3.1 Main window
 
+The look (colours, cards, round power button, gear menu) is shared with TasmoPanel and WinDok.
+
 From top to bottom:
 
-1. **Menu bar** – *App*, *Stations* and *Settings* menus (section 3.2).
-2. **Toolbar** – Add, Edit, Remove | **Power on**, **Shut down** | Refresh. The button texts stay
-   short so the toolbar does not change width; the tooltips of Edit, Remove, Power on and
-   Shut down name the selected station (e.g. *Power on "diskstation" with Wake-on-LAN*).
-3. **Station list** – one row per station, columns:
+1. **Header** – the app name and three icon buttons: Add station, Refresh, Settings (gear, section 3.2).
+2. **Station cards** – one card per station, wrapped to the window width:
+   - a NAS icon and the station name; the tooltip shows the IP address or hostname,
+   - a coloured dot and the state (section 4),
+   - the round **power button** with its action written below it,
+   - small Edit and Remove icons in the corner; the same commands are in the card's right-click menu.
 
-   | Column | Content | Visibility |
-   |---|---|---|
-   | State | Coloured dot + text (section 4) | always |
-   | Name | User-chosen name | always |
-   | DSM address | `http(s)://host:port/` | optional, shown by default |
-   | MAC address | Normalised `AA:BB:CC:DD:EE:FF`, or `—` | optional, shown by default |
-   | User | DSM account, or `—` | optional, hidden by default |
+   MAC address, DSM port and user are only in the station dialog. With no station the window shows
+   a short hint and an *Add station* button.
 
-   The last visible column stretches to the window width.
-
-4. **Status bar** – two parts:
-   - left: the result of the last successful power on / shutdown, prefixed with the time
-     (`HH:mm`). It stays until the next action; the full text is also in the tooltip.
-   - right: time of the last state check and how many stations are running,
-     or "Checking stations…" while a check runs.
+3. **Status lines** – two parts:
+   - the result of the last successful power on / shutdown, prefixed with the time (`HH:mm`);
+     it stays until the next action and is hidden before the first one,
+   - time of the last state check and how many stations are running, or "Checking stations…"
+     while a check runs.
 
    Successful actions are reported only here, without a dialog. Errors and warnings always
    open a dialog that has to be confirmed.
 
-Right-clicking a row selects it and opens a context menu: Power on, Shut down | Edit, Remove |
-Add station. The station items name the station, as in the *Stations* menu. Right-clicking an
-empty area clears the selection, so only Add station is available.
-Double-clicking a row opens the edit dialog.
+**The power button** does the one thing that makes sense in the current state:
 
-Keyboard: **F5** refresh, **Ins** add, **Enter** edit, **Del** remove (the last two when the list has focus).
+| State | Button | Action |
+|---|---|---|
+| Running | amber, *Shut down* | Shutdown through DSM (section 6) |
+| Off | grey, *Power on* | Wake-on-LAN (section 5) |
+| Checking…, Starting / Shutting down, Waking…, Shutting down… | disabled, *Please wait* | – |
 
-Edit, Remove, Power on and Shut down are disabled when no station is selected or while an
-action is running for the selected station. Shut down is also disabled while the selected
-station's last known state is *Off*.
+After a command was sent the card shows **Waking…** until the station is running, or
+**Shutting down…** until it is off. If that does not happen within **3 minutes**, the card shows the
+detected state again and the button can be used again.
 
-### 3.2 Menus
+Keyboard: **F5** refresh, **Ins** add; Tab moves between the buttons, Space presses them. In the
+confirmation dialogs the focus is on *Cancel*. Edit and Remove are disabled while a command is
+being sent to the station.
 
-**App**: Check for updates… (section 3.6) | Exit.
+### 3.2 Settings menu
 
-**Stations** – general commands first, then the commands for the selected station:
-
-```
-Add station…                 Ins
-Refresh all                  F5
-─────────────────────────────────
-Power on "diskstation"
-Shut down "diskstation"
-─────────────────────────────────
-Edit "diskstation"…          Enter
-Remove "diskstation"         Del
-```
-
-The station items carry the name of the selected station, so it is clear what they act on.
-Names longer than 30 characters are shortened with "…". With no station selected the items
-show only the action (Power on, Shut down, Edit…, Remove) and are disabled.
-
-**Settings**:
+Opened by the gear button:
 
 | Item | Behaviour | Default |
 |---|---|---|
+| Add station… | Same as the Add button | |
 | Language → Use Windows setting / Čeština / English | Switches all texts immediately, no restart. The active choice is checked (section 3.4). | Use Windows setting |
 | Theme → Use Windows setting / Light / Dark | Switches the colours immediately (section 3.5). | Use Windows setting |
+| Confirm power on | Checked = ask before sending Wake-on-LAN | On |
+| Confirm shutdown | Checked = ask before shutting a station down | On |
+| Check for updates… | Section 3.6 | |
 
 Both submenus start with *Use Windows setting (current value)*, e.g. *Use Windows setting
 (Čeština)* or *Use Windows setting (dark)*, followed by a separator and the fixed choices.
 The value in brackets is what the Windows setting currently resolves to.
-| Visible columns → DSM address / MAC address / User | Checked = column shown. The list is rebuilt immediately; the selection is kept. | Address and MAC shown, User hidden |
-| Confirm power on | Checked = ask before sending Wake-on-LAN | On |
-| Confirm shutdown | Checked = ask before shutting a station down | On |
 
 All settings are saved to the configuration file immediately.
 
@@ -116,13 +99,13 @@ All settings are saved to the configuration file immediately.
 | User | DSM account used for shutdown |
 | Password | Masked. With a stored password the field shows a fixed-length mask (8 characters, not the real length; the password is not decrypted). Entering the field selects the mask, so typing replaces it. Untouched or emptied = keep the stored password. The *Delete stored password* checkbox (shown only when a password is stored) clears the mask and removes the password on Save. Without a stored password the app asks for it at shutdown and does not save it (section 6). |
 
-Invalid input shows a message and focuses the offending field; the dialog stays open.
+Invalid input shows a message in the dialog and focuses the offending field; the dialog stays open.
 
 ### 3.4 Languages
 
 - Supported: Czech and English. Each language has its own complete dictionary;
   no language falls back to another.
-- All texts of the application – windows, menus, dialogs, state names, status bar and DSM
+- All texts of the application – windows, menus, dialogs, state names, status lines and DSM
   error messages – come from the dictionaries.
 - *Use Windows setting* (the default, nothing saved): the Windows UI language if it is in the
   list, otherwise the fallback language (English). It is evaluated at start-up and when the
@@ -141,39 +124,33 @@ Dictionary rules:
 - Keys are identical in every dictionary. A key missing at runtime is shown as `[Key]`.
 - Placeholders are written as `{name}` (e.g. `"ConfirmRemove": "Remove station \"{name}\"…"`)
   and every language must use the same placeholders for a key; their order may differ.
-- `&` before a letter in menu texts marks the keyboard access key (Alt+letter).
 - `\n` is a line break.
 
 `src/NasControl/Localization/L.cs` loads the files and exposes one typed member per key.
 `tests/NasControl.Tests/LanguageTests.cs` fails the build's tests when a dictionary misses or adds
-a key, has an empty text, or uses different placeholders than the fallback language.
+a key, has an empty text, or uses different placeholders than the fallback language, or when a window
+uses a key that does not exist.
 
 Adding a language: create `<code>.json` with all keys (copy `en.json` and translate) and add
 `{ "code": "<code>", "name": "<native name>" }` to `languages.json`. No code changes are needed.
 The code should be the two-letter ISO 639-1 language code, so that it matches the Windows UI
 language for the default.
 
-The buttons of standard Windows message boxes (Yes / No / OK) come from Windows and follow
-the Windows display language, not the application setting.
+All dialogs of the app, including confirmations and errors, follow the language set in the app.
 
 ### 3.5 Theme
 
-- *Settings → Theme*: **Use Windows setting** (default), **Light**, **Dark**. The change applies
+- Settings menu, *Theme*: **Use Windows setting** (default), **Light**, **Dark**. The change applies
   immediately to all open windows and is saved.
 - **Use Windows setting** follows the Windows app mode (*Settings → Personalization → Colors →
   Choose your app mode*, registry value `AppsUseLightTheme`) and switches live when it changes;
   the mode in brackets in the menu item updates too.
-- Light is the standard Windows look.
-- Dark: dark title bar (DWM immersive dark mode, Windows 10 2004+ / 11), dark menus, toolbar and
-  status bar (custom renderer), dark list (rows and header drawn by the app, Windows dark scroll
-  bars), dark input fields, buttons and check boxes in the dialogs.
-- Implemented in `src/NasControl/UI/Theme.cs` (palette, renderer) and `MainForm` (list drawing).
-- Limitations: standard Windows message boxes (confirmations, errors) are drawn by Windows and
-  stay light; the up/down arrows of the port field stay light.
+- The colours are the same as in TasmoPanel and WinDok. The title bar follows the theme too.
+- Implemented in `src/NasControl/Services/ThemeManager.cs` (colours) and `Views/Styles.xaml` (controls).
 
 ### 3.6 Check for updates
 
-- *App → Check for updates…* is the only trigger; the app never checks in the background, and
+- *Check for updates…* in the settings menu is the only trigger; the app never checks in the background, and
   never downloads or installs anything.
 - It reads the latest release from
   `https://api.github.com/repos/sourekv/NasControl/releases/latest` (10 s timeout; drafts and
@@ -201,16 +178,15 @@ Order of checks for one station:
 4. Otherwise → **Off** (grey).
 
 Before the first result a station shows **Checking…** (light grey).
-While an action runs the state text is replaced by **Waking…** or **Shutting down…**.
+After an action the state text is **Waking…** or **Shutting down…** with an orange dot (section 3.1).
 
 ## 5. Power on (Wake-on-LAN)
 
 1. The station must have a valid MAC address, otherwise a warning is shown.
-2. If *Confirm power on* is on, a Yes/No dialog (default No) shows the target broadcast address,
-   UDP port and MAC, and warns when the station is already running.
+2. If *Confirm power on* is on, a dialog shows the target broadcast address, UDP port and MAC.
 3. The magic packet – 6 × `0xFF` followed by the MAC repeated 16 times (102 bytes) – is sent as a
    UDP broadcast to the station's broadcast address, port **9**, three times 100 ms apart.
-4. The status bar reports that the packet was sent (no dialog); the state is re-checked.
+4. The status line reports that the packet was sent (no dialog); the state is re-checked.
 
 Notes for users (also in the README): WoL must be enabled in DSM; `255.255.255.255` leaves only
 through the default network adapter, so on PCs with several adapters the subnet broadcast
@@ -218,11 +194,9 @@ through the default network adapter, so on PCs with several adapters the subnet 
 
 ## 6. Shut down (DSM Web API)
 
-1. If the last known state is *Starting / Shutting down* (ping answers, DSM port closed), a
-   warning says the station is starting up or shutting down and to try again in a moment;
-   nothing is sent. *Off* cannot get here (the command is disabled).
-   The station must have a user, otherwise a warning is shown.
-2. If *Confirm shutdown* is on, a Yes/No dialog (warning icon, default No) is shown.
+1. The station must have a user, otherwise a warning is shown. (The button is available only while
+   the station is *Running*.)
+2. If *Confirm shutdown* is on, a confirmation dialog is shown.
 3. Password: the stored one is decrypted; if none is stored, the user is asked for it
    (it is used once and not saved).
 4. `POST /webapi/query.cgi` – `SYNO.API.Info`, to learn the paths of `SYNO.API.Auth` and
@@ -233,8 +207,8 @@ through the default network adapter, so on PCs with several adapters the subnet 
    and the login is repeated with `otp_code`.
 6. Shutdown – `POST /webapi/entry.cgi`, `SYNO.Core.System`, version **1**, method `shutdown`, `_sid`.
 7. Result:
-   - `success: true` → status bar: "station confirmed the shutdown" (no dialog),
-   - connection dropped / timeout after the request was sent → status bar: "shutdown sent
+   - `success: true` → status line: "station confirmed the shutdown" (no dialog),
+   - connection dropped / timeout after the request was sent → status line: "shutdown sent
      without an answer – most likely shutting down" (DSM often goes down before it replies),
    - DSM error → error dialog (section 7), followed by a best-effort logout.
 
@@ -274,6 +248,8 @@ error (check port and HTTPS), timeout, and "the server did not answer like the D
 
 `%APPDATA%\NasControl\config.json`, i.e. `C:\Users\<user>\AppData\Roaming\NasControl\config.json`.
 The file is created when the first change is saved (station added, setting changed).
+The environment variable `NASCONTROL_CONFIG_DIR` replaces the folder, for trying the app without the
+real stations.
 
 ### 8.2 Format
 
@@ -284,7 +260,6 @@ The file is created when the first change is saved (station added, setting chang
   "confirmWake": true,
   "confirmShutdown": true,
   "theme": "dark",
-  "hiddenColumns": [ "user" ],
   "stations": [
     {
       "id": "5f0c…",
@@ -306,10 +281,10 @@ The file is created when the first change is saved (station added, setting chang
 | `language` | `"cs"`, `"en"`, or missing/`null` = follow the Windows UI language. An unsupported code (e.g. `"sk"` saved by 1.2–1.4) is treated as missing. |
 | `confirmWake`, `confirmShutdown` | Confirmation dialogs; missing = `true` |
 | `theme` | `"light"`, `"dark"`, or missing/`null` = follow the Windows app mode |
-| `hiddenColumns` | Hidden optional columns: `"address"`, `"mac"`, `"user"`; missing = `["user"]` |
 | `protectedPassword` | DPAPI-encrypted password, Base64; empty = no stored password |
 
-Files written by older versions (without these settings) load unchanged with the defaults.
+Files written by older versions load unchanged; missing settings use the defaults and `hiddenColumns`
+(1.x) is ignored.
 
 ### 8.3 Saving and recovery
 

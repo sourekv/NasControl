@@ -1,7 +1,7 @@
 # NAS Control
 
 Small Windows 10/11 desktop app for powering several Synology NAS stations on and off.
-The user interface is in Czech or English (switchable in *Settings → Language*).
+The user interface is in Czech or English (switchable in the settings menu).
 
 Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
@@ -9,7 +9,10 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
 ## Features
 
-- List of stations: name, IP/hostname, DSM port, HTTPS on/off, MAC, broadcast address, user, password.
+- One card per station with its name, state and a single power button: it turns a running station off
+  and a station that is off on. The look is shared with TasmoPanel and WinDok.
+- Per station: name, IP/hostname, DSM port, HTTPS on/off, MAC, broadcast address, user, password
+  (in the edit dialog; the card shows the address as a tooltip).
 - Live state of every station, refreshed every 15 s (and on F5) without freezing the window:
   - **Running** – the DSM TCP port accepts connections,
   - **Starting / Shutting down** – answers ping, DSM port closed,
@@ -18,12 +21,13 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 - **Shut down** – DSM Web API: `SYNO.API.Auth` login (version 3), then `SYNO.Core.System` `shutdown`
   (version 1) via `/webapi/entry.cgi`. The API path is taken from `SYNO.API.Info` when available.
   If the account has 2-step verification enabled, the app asks for the one-time code.
-- Both actions ask for confirmation; each confirmation can be turned off in the *Settings* menu.
+- After either action the button waits until the station gets there (3 minutes at most), so the command
+  is not sent twice by accident.
+- Both actions ask for confirmation; each confirmation can be turned off in the settings menu (gear).
 - Czech / English UI, following the Windows display language by default, switchable at runtime
   without restart.
-- Light / dark theme, following the Windows app mode by default (*Settings → Theme*).
-- Optional list columns (DSM address, MAC, user) can be shown or hidden in *Settings → Visible columns*.
-- **Check for updates** (*App* menu) compares the app with the latest release on GitHub and offers to
+- Light / dark theme, following the Windows app mode by default (settings menu, *Theme*).
+- **Check for updates** (settings menu) compares the app with the latest release on GitHub and offers to
   open the release page. It runs only when you choose it; the app never downloads or installs
   anything by itself and sends no data about you, your PC or your stations. The menu item is the
   only part of the app that connects to the internet.
@@ -35,7 +39,7 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
 Configuration lives in `%APPDATA%\NasControl\config.json`
 (`C:\Users\<user>\AppData\Roaming\NasControl\config.json`). Besides the stations it holds the
-language, the theme, the two confirmation settings and the hidden columns.
+language, the theme and the two confirmation settings.
 Passwords are encrypted with Windows DPAPI (`ProtectedData`, `DataProtectionScope.CurrentUser`)
 and stored only as a Base64 blob (`protectedPassword`). They can be decrypted only by the same
 Windows user on the same PC, so copying the file to another account means re-entering passwords.
@@ -82,10 +86,15 @@ src/NasControl/
   Services/StatusProbe.cs     TCP + ping state detection
   Services/DsmClient.cs       DSM Web API (login, shutdown, logout)
   Services/UpdateChecker.cs   latest release on GitHub
-  UI/MainForm.cs              main window
-  UI/StationEditForm.cs       add/edit dialog
-  UI/InputDialog.cs           password / 2FA prompt
-tests/NasControl.Tests/       tests (dictionaries, dialogs, menu names, update check)
+  Services/ThemeManager.cs    light / dark colours, follows Windows
+  ViewModels/MainViewModel    stations, actions, settings
+  ViewModels/StationViewModel one card: state and what its button does
+  Views/Styles.xaml           look shared with TasmoPanel and WinDok
+  Views/MainWindow.xaml       main window with the cards
+  Views/StationDialog.xaml    add/edit dialog
+  Views/InputDialog.xaml      password / 2FA prompt
+  Views/MessageDialog.xaml    messages and questions
+tests/NasControl.Tests/       tests (dictionaries, station dialog, card states, update check)
 ```
 
 To add a language, copy `en.json` to `<code>.json`, translate it and add the language to
