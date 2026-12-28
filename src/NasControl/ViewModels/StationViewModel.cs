@@ -43,7 +43,7 @@ public sealed class StationViewModel : ObservableObject
 
     /// <summary>The user's picture, in colour only while the station is running; null = the NAS icon.</summary>
     public BitmapSource? Picture => IsOn ? _picture : _greyPicture;
-    public bool HasFourBays => Station.IconBays == 4;
+    public int IconBays => Station.IconBays;
     public bool HasPicture => _picture is not null;
 
     public NasState State => _probe.State;

@@ -113,19 +113,26 @@ public sealed class PictureTests : IDisposable
         Assert.Equal(4, remove.Result.IconBays);
     });
 
-    [Fact]
-    public void Dialog_KeepsTheChosenIcon() => WpfHost.Run(() =>
+    [Theory]
+    [InlineData("OneBay", 1)]
+    [InlineData("TwoBays", 2)]
+    [InlineData("FourBays", 4)]
+    [InlineData("FiveBays", 5)]
+    [InlineData("SixBays", 6)]
+    [InlineData("EightBays", 8)]
+    [InlineData("TwelveBays", 12)]
+    public void Dialog_KeepsTheChosenIcon(string icon, int bays) => WpfHost.Run(() =>
     {
-        var dialog = new StationDialog(new NasStation { Name = "nas", Host = "nas" });
-        Assert.True(((ToggleButton)dialog.FindName("TwoBays")).IsChecked);
-        Choose(dialog, "FourBays");
+        var dialog = new StationDialog(new NasStation { Name = "nas", Host = "nas", IconBays = bays == 2 ? 4 : 2 });
+        Choose(dialog, icon);
         Assert.True(dialog.TrySave());
-        Assert.Equal(4, dialog.Result.IconBays);
-        Assert.True(((ToggleButton)new StationDialog(dialog.Result).FindName("FourBays")).IsChecked);
-        Choose(dialog, "TwoBays");
-        Assert.True(dialog.TrySave());
-        Assert.Equal(2, dialog.Result.IconBays);
+        Assert.Equal(bays, dialog.Result.IconBays);
+        Assert.True(((ToggleButton)new StationDialog(dialog.Result).FindName(icon)).IsChecked);
     });
+
+    [Fact]
+    public void Dialog_UnknownIconIsShownAsTwoDrives() => WpfHost.Run(() =>
+        Assert.True(((ToggleButton)new StationDialog(new NasStation { IconBays = 3 }).FindName("TwoBays")).IsChecked));
 
     [Fact]
     public void Dialog_RejectsAnotherFile() => WpfHost.Run(() =>

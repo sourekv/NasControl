@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 2.1 · Windows 10/11 desktop application for powering NAS stations on and off.
+Version 2.2 · Windows 10/11 desktop application for powering NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -38,7 +38,7 @@ From top to bottom:
 
 1. **Header** – the app name and three icon buttons: Add station, Refresh, Settings (gear, section 3.2).
 2. **Station cards** – one card per station, wrapped to the window width:
-   - the NAS icon (2 or 4 drives) or the picture chosen for the station, and the station name; the tooltip shows the IP address or hostname,
+   - the NAS icon (1, 2, 4, 5, 6, 8 or 12 drives) or the picture chosen for the station, and the station name; the tooltip shows the IP address or hostname,
    - a coloured dot and the state (section 4),
    - the round **power button** with its action written below it,
    - small Edit and Remove icons in the corner; the same commands are in the card's right-click menu.
@@ -104,7 +104,7 @@ All settings are saved to the configuration file immediately.
 | MAC address | Optional (required only for Power on). 12 hex digits; separators `:` `-` `.` or none. Stored as `AA:BB:CC:DD:EE:FF`. |
 | Broadcast address | IPv4. Empty means `255.255.255.255`. |
 | User | Account used for shutdown |
-| Icon / picture | Look of the card: the NAS icon with 2 drives (default) or 4 drives, or an own picture (*Own picture…*: PNG, JPG, BMP, GIF, ICO). Choosing an icon removes the picture. Nothing is stored until Save. |
+| Icon / picture | Look of the card: the NAS icon with 1, 2 (default), 4, 5, 6, 8 or 12 drives, or an own picture (*Own…*: PNG, JPG, BMP, GIF, ICO). Choosing an icon removes the picture. Nothing is stored until Save. |
 | Password | Masked. With a stored password the field shows a fixed-length mask (8 characters, not the real length; the password is not decrypted). Entering the field selects the mask, so typing replaces it. Untouched or emptied = keep the stored password. The *Delete stored password* checkbox (shown only when a password is stored) clears the mask and removes the password on Save. Without a stored password the app asks for it at shutdown and does not save it (section 6). |
 
 Invalid input shows a message in the dialog and focuses the offending field; the dialog stays open.
@@ -296,7 +296,7 @@ real stations.
 | `confirmWake`, `confirmShutdown` | Confirmation dialogs; missing = `true` |
 | `theme` | `"light"`, `"dark"`, or missing/`null` = follow the Windows app mode |
 | `protectedPassword` | DPAPI-encrypted password, Base64; empty = no stored password |
-| `iconBays` | Drives of the NAS icon: 4, anything else or missing = 2 |
+| `iconBays` | Drives of the NAS icon: 1, 2, 4, 5, 6, 8 or 12; anything else or missing = 2 |
 | `picture` | File name in the `pictures` folder; missing/`null` = NAS icon |
 
 Files written by older versions load unchanged; missing settings use the defaults and `hiddenColumns`

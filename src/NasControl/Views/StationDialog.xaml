@@ -57,17 +57,38 @@
                         </Border>
                     </Grid>
                 </Border>
-                <UniformGrid Rows="1" Margin="0,8,0,0">
-                    <RadioButton x:Name="TwoBays" Style="{StaticResource IconTile}" Margin="0,0,3,0" Checked="Icon_Checked"
+                <UniformGrid Columns="2" Margin="0,8,0,0">
+                    <RadioButton x:Name="OneBay" Style="{StaticResource IconTile}" Margin="0,0,3,0" Checked="Icon_Checked"
+                                 ToolTip="{loc:T IconOneBay}" AutomationProperties.Name="{loc:T IconOneBay}">
+                        <Path Style="{StaticResource NasIcon}" Width="31" Data="{StaticResource NasOneBay}"/>
+                    </RadioButton>
+                    <RadioButton x:Name="TwoBays" Style="{StaticResource IconTile}" Margin="3,0,0,0" Checked="Icon_Checked"
                                  ToolTip="{loc:T IconTwoBays}" AutomationProperties.Name="{loc:T IconTwoBays}">
                         <Path Style="{StaticResource NasIcon}"/>
                     </RadioButton>
-                    <RadioButton x:Name="FourBays" Style="{StaticResource IconTile}" Margin="3,0,0,0" Checked="Icon_Checked"
+                    <RadioButton x:Name="FourBays" Style="{StaticResource IconTile}" Margin="0,6,3,0" Checked="Icon_Checked"
                                  ToolTip="{loc:T IconFourBays}" AutomationProperties.Name="{loc:T IconFourBays}">
                         <Path Style="{StaticResource NasIcon}" Width="60" Data="{StaticResource NasFourBays}"/>
                     </RadioButton>
+                    <RadioButton x:Name="FiveBays" Style="{StaticResource IconTile}" Margin="3,6,0,0" Checked="Icon_Checked"
+                                 ToolTip="{loc:T IconFiveBays}" AutomationProperties.Name="{loc:T IconFiveBays}">
+                        <Path Style="{StaticResource NasIcon}" Width="65" Data="{StaticResource NasFiveBays}"/>
+                    </RadioButton>
+                    <RadioButton x:Name="SixBays" Style="{StaticResource IconTile}" Margin="0,6,3,0" Checked="Icon_Checked"
+                                 ToolTip="{loc:T IconSixBays}" AutomationProperties.Name="{loc:T IconSixBays}">
+                        <Path Style="{StaticResource NasIcon}" Width="75" Data="{StaticResource NasSixBays}"/>
+                    </RadioButton>
+                    <RadioButton x:Name="EightBays" Style="{StaticResource IconTile}" Margin="3,6,0,0" Checked="Icon_Checked"
+                                 ToolTip="{loc:T IconEightBays}" AutomationProperties.Name="{loc:T IconEightBays}">
+                        <Path Style="{StaticResource NasIcon}" Width="86" Data="{StaticResource NasEightBays}"/>
+                    </RadioButton>
+                    <RadioButton x:Name="TwelveBays" Style="{StaticResource IconTile}" Margin="0,6,3,0" Checked="Icon_Checked"
+                                 ToolTip="{loc:T IconTwelveBays}" AutomationProperties.Name="{loc:T IconTwelveBays}">
+                        <Path Style="{StaticResource NasIcon}" Width="60" Height="69" Data="{StaticResource NasTwelveBays}"/>
+                    </RadioButton>
+                    <Button x:Name="ChooseButton" Style="{StaticResource FlatButton}" Margin="5,8,2,2" Height="46" Padding="4"
+                            Content="{loc:T PictureChoose}" Click="ChoosePicture_Click"/>
                 </UniformGrid>
-                <Button x:Name="ChooseButton" Style="{StaticResource FlatButton}" Margin="0,6,0,0" Content="{loc:T PictureChoose}" Click="ChoosePicture_Click"/>
                 <TextBlock Text="{loc:T PictureHint}" Style="{StaticResource Hint}" FontSize="11.5" Margin="0,8,0,0"/>
             </StackPanel>
         </Grid>

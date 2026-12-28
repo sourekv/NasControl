@@ -13,7 +13,7 @@
     <Product>NAS Control</Product>
     <AssemblyTitle>NAS Control</AssemblyTitle>
     <Description>Wake-on-LAN and shutdown for NAS stations</Description>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
 
     <!-- Single self-contained .exe, no .NET runtime needed on the target PC. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

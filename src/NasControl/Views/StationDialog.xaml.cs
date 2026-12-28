@@ -134,17 +134,29 @@ public partial class StationDialog : Window
         return true;
     }
 
+    private Dictionary<int, RadioButton> IconTiles => new()
+    {
+        [1] = OneBay,
+        [2] = TwoBays,
+        [4] = FourBays,
+        [5] = FiveBays,
+        [6] = SixBays,
+        [8] = EightBays,
+        [12] = TwelveBays,
+    };
+
     private void ShowPicture(BitmapSource? picture)
     {
         _picture = picture;
         PictureImage.Source = picture;
         PictureFrame.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
         NoPicture.Visibility = picture is null ? Visibility.Visible : Visibility.Collapsed;
-        NoPicture.Width = _bays == 4 ? 60 : 44;
-        NoPicture.Data = (Geometry)FindResource(_bays == 4 ? "NasFourBays" : "NasTwoBays");
+        var tile = IconTiles.GetValueOrDefault(_bays, TwoBays);
+        var icon = (System.Windows.Shapes.Path)tile.Content;
+        (NoPicture.Width, NoPicture.Height, NoPicture.Data) = (icon.Width, icon.Height, icon.Data);
         _showingPicture = true;
-        TwoBays.IsChecked = picture is null && _bays != 4;
-        FourBays.IsChecked = picture is null && _bays == 4;
+        foreach (var t in IconTiles.Values)
+            t.IsChecked = picture is null && t == tile;
         _showingPicture = false;
     }
 
@@ -160,7 +172,7 @@ public partial class StationDialog : Window
     {
         if (_showingPicture)
             return;
-        _bays = sender == FourBays ? 4 : 2;
+        _bays = IconTiles.First(t => t.Value == sender).Key;
         _pictureChanged |= _picture is not null;
         ShowPicture(null);
     }

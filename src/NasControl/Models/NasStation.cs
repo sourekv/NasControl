@@ -17,7 +17,7 @@ public sealed class NasStation
     /// <summary>Password encrypted with DPAPI (CurrentUser), Base64. Never plain text.</summary>
     public string ProtectedPassword { get; set; } = "";
 
-    /// <summary>Drive bays of the NAS icon on the card: 4, anything else = 2.</summary>
+    /// <summary>Drive bays of the NAS icon on the card: 1, 2, 4, 5, 6, 8 or 12; anything else = 2.</summary>
     public int IconBays { get; set; } = 2;
 
     /// <summary>File name of the picture shown instead of the icon (see PictureStore); null = the icon.</summary>

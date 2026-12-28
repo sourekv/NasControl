@@ -212,8 +212,13 @@ public static class L
     public static string ClearPassword => Text();
     public static string FieldPicture => Text();
     public static string PictureChoose => Text();
+    public static string IconOneBay => Text();
     public static string IconTwoBays => Text();
     public static string IconFourBays => Text();
+    public static string IconFiveBays => Text();
+    public static string IconSixBays => Text();
+    public static string IconEightBays => Text();
+    public static string IconTwelveBays => Text();
     public static string PictureHint => Text();
     public static string PictureFiles => Text();
     public static string ErrPicture => Text();

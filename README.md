@@ -14,7 +14,7 @@ The user interface is in English or Czech.
 - Every station has a card with its state: **Running**, **Starting / Shutting down** or **Off**. The state is refreshed every 15 seconds.
 - One button per station: it turns a station that is off on (Wake-on-LAN) and shuts a running station down cleanly.
 - After either action the button waits until the station gets there (3 minutes at most), so the command is not sent twice by accident.
-- Look of each card: a NAS icon with 2 or 4 drives, or your own picture.
+- Look of each card: a NAS icon with 1, 2, 4, 5, 6, 8 or 12 drives, or your own picture.
 - Light and dark theme, English and Czech; both follow Windows unless you choose otherwise.
 
 ### Compatibility
@@ -54,7 +54,7 @@ Click the plus button at the top right (or press Ins), fill in the form and save
 | MAC address | Needed only for power on |
 | Broadcast address | The broadcast address of your network, e.g. `192.168.1.255`, is the most reliable |
 | User, Password | Needed only for shutdown. If you leave the password empty, the app asks for it every time and does not save it. |
-| Icon / picture | An icon, or *Own picture…* (PNG, JPG, BMP, GIF, ICO). A PNG with a transparent background looks best. |
+| Icon / picture | An icon, or *Own…* picture (PNG, JPG, BMP, GIF, ICO). A PNG with a transparent background looks best. |
 
 To change or remove a station, use the pencil and the bin on its card or the right-click menu.
 
@@ -105,7 +105,7 @@ Uživatelské rozhraní je v češtině nebo angličtině.
 - Každá stanice má kartu se stavem: **Běží**, **Startuje / Vypíná se** nebo **Vypnutá**. Stav se obnovuje každých 15 sekund.
 - Jedno tlačítko pro každou stanici: vypnutou zapne (Wake-on-LAN), běžící korektně vypne.
 - Po zapnutí i vypnutí tlačítko čeká, až se stanice dostane do cílového stavu (nejvýš 3 minuty), takže se příkaz omylem nepošle dvakrát.
-- Vzhled karty: ikona NASu se 2 nebo 4 disky, nebo vlastní obrázek.
+- Vzhled karty: ikona NASu s 1, 2, 4, 5, 6, 8 nebo 12 disky, nebo vlastní obrázek.
 - Světlý a tmavý motiv, čeština a angličtina; obojí se řídí nastavením Windows, pokud nezvolíte jinak.
 
 ### S čím funguje

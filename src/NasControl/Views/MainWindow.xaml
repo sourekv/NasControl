@@ -76,9 +76,30 @@
                 </Grid>
             </Border>
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding HasFourBays}" Value="True">
+                <DataTrigger Binding="{Binding IconBays}" Value="1">
+                    <Setter TargetName="NasIcon" Property="Width" Value="31"/>
+                    <Setter TargetName="NasIcon" Property="Data" Value="{StaticResource NasOneBay}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IconBays}" Value="4">
                     <Setter TargetName="NasIcon" Property="Width" Value="60"/>
                     <Setter TargetName="NasIcon" Property="Data" Value="{StaticResource NasFourBays}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IconBays}" Value="5">
+                    <Setter TargetName="NasIcon" Property="Width" Value="65"/>
+                    <Setter TargetName="NasIcon" Property="Data" Value="{StaticResource NasFiveBays}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IconBays}" Value="6">
+                    <Setter TargetName="NasIcon" Property="Width" Value="75"/>
+                    <Setter TargetName="NasIcon" Property="Data" Value="{StaticResource NasSixBays}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IconBays}" Value="8">
+                    <Setter TargetName="NasIcon" Property="Width" Value="86"/>
+                    <Setter TargetName="NasIcon" Property="Data" Value="{StaticResource NasEightBays}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IconBays}" Value="12">
+                    <Setter TargetName="NasIcon" Property="Width" Value="60"/>
+                    <Setter TargetName="NasIcon" Property="Height" Value="69"/>
+                    <Setter TargetName="NasIcon" Property="Data" Value="{StaticResource NasTwelveBays}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding HasPicture}" Value="True">
                     <Setter TargetName="NasIcon" Property="Visibility" Value="Collapsed"/>
