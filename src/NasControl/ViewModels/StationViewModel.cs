@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using NasControl.Localization;
 using NasControl.Models;
 using NasControl.Services;
@@ -16,6 +17,8 @@ public sealed class StationViewModel : ObservableObject
     /// <summary>How long the button waits for the station to react before it can be used again.</summary>
     public static readonly TimeSpan ReactionTimeout = TimeSpan.FromMinutes(3);
 
+    private readonly BitmapSource? _picture;
+    private readonly BitmapSource? _greyPicture;
     private ProbeResult _probe = new(NasState.Unknown);
     private bool _sending;
     private DateTime _waitUntil;
@@ -23,6 +26,8 @@ public sealed class StationViewModel : ObservableObject
     public StationViewModel(NasStation station, Func<StationViewModel, Task> power, Action<StationViewModel> edit, Action<StationViewModel> remove)
     {
         Station = station;
+        _picture = PictureStore.Load(station.Picture);
+        _greyPicture = _picture is null ? null : PictureStore.ToGrey(_picture);
         PowerCommand = new RelayCommand(() => power(this), () => CanPower);
         EditCommand = new RelayCommand(() => edit(this), () => !_sending);
         RemoveCommand = new RelayCommand(() => remove(this), () => !_sending);
@@ -35,6 +40,12 @@ public sealed class StationViewModel : ObservableObject
 
     public string Name => Station.Name;
     public string Host => Station.Host;
+
+    /// <summary>The user's picture, in colour only while the station is running; null = the NAS icon.</summary>
+    public BitmapSource? Picture => IsOn ? _picture : _greyPicture;
+    public bool HasFourBays => Station.IconBays == 4;
+    public bool HasPicture => _picture is not null;
+
     public NasState State => _probe.State;
     public StationActivity Activity { get; private set; }
 

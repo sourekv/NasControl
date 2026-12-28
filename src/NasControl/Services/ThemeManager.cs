@@ -29,6 +29,7 @@ public static class ThemeManager
         ["OnlineBrush"] = "#3FB950",
         ["PowerOffBrush"] = "#3A3D44",
         ["CardOnBorderBrush"] = "#66F2A93B",
+        ["PictureBackBrush"] = "#FFC4C8CF",
     };
 
     private static readonly Dictionary<string, string> Light = new()
@@ -46,6 +47,7 @@ public static class ThemeManager
         ["OnlineBrush"] = "#1F9D3A",
         ["PowerOffBrush"] = "#E1E4E9",
         ["CardOnBorderBrush"] = "#B3E8962A",
+        ["PictureBackBrush"] = "#00FFFFFF",
     };
 
     public const string LightCode = "light";

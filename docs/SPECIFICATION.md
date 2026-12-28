@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 2.0.1 · Windows 10/11 desktop application for powering NAS stations on and off.
+Version 2.1 · Windows 10/11 desktop application for powering NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -38,10 +38,13 @@ From top to bottom:
 
 1. **Header** – the app name and three icon buttons: Add station, Refresh, Settings (gear, section 3.2).
 2. **Station cards** – one card per station, wrapped to the window width:
-   - a NAS icon and the station name; the tooltip shows the IP address or hostname,
+   - the NAS icon (2 or 4 drives) or the picture chosen for the station, and the station name; the tooltip shows the IP address or hostname,
    - a coloured dot and the state (section 4),
    - the round **power button** with its action written below it,
    - small Edit and Remove icons in the corner; the same commands are in the card's right-click menu.
+
+   The picture is in colour while the station is running, otherwise grey and dimmed. In the dark theme
+   it lies on a light plate, so that a black NAS stays visible.
 
    MAC address, port and user are only in the station dialog. With no station the window shows
    a short hint and an *Add station* button.
@@ -101,6 +104,7 @@ All settings are saved to the configuration file immediately.
 | MAC address | Optional (required only for Power on). 12 hex digits; separators `:` `-` `.` or none. Stored as `AA:BB:CC:DD:EE:FF`. |
 | Broadcast address | IPv4. Empty means `255.255.255.255`. |
 | User | Account used for shutdown |
+| Icon / picture | Look of the card: the NAS icon with 2 drives (default) or 4 drives, or an own picture (*Own picture…*: PNG, JPG, BMP, GIF, ICO). Choosing an icon removes the picture. Nothing is stored until Save. |
 | Password | Masked. With a stored password the field shows a fixed-length mask (8 characters, not the real length; the password is not decrypted). Entering the field selects the mask, so typing replaces it. Untouched or emptied = keep the stored password. The *Delete stored password* checkbox (shown only when a password is stored) clears the mask and removes the password on Save. Without a stored password the app asks for it at shutdown and does not save it (section 6). |
 
 Invalid input shows a message in the dialog and focuses the offending field; the dialog stays open.
@@ -278,7 +282,9 @@ real stations.
       "mac": "00:11:32:AB:CD:EF",
       "broadcastAddress": "192.168.1.255",
       "userName": "admin",
-      "protectedPassword": "AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAA…"
+      "protectedPassword": "AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAA…",
+      "iconBays": 4,
+      "picture": "3f2b….png"
     }
   ]
 }
@@ -290,9 +296,16 @@ real stations.
 | `confirmWake`, `confirmShutdown` | Confirmation dialogs; missing = `true` |
 | `theme` | `"light"`, `"dark"`, or missing/`null` = follow the Windows app mode |
 | `protectedPassword` | DPAPI-encrypted password, Base64; empty = no stored password |
+| `iconBays` | Drives of the NAS icon: 4, anything else or missing = 2 |
+| `picture` | File name in the `pictures` folder; missing/`null` = NAS icon |
 
 Files written by older versions load unchanged; missing settings use the defaults and `hiddenColumns`
 (1.x) is ignored.
+
+The `pictures` folder next to `config.json` holds a copy of each chosen picture, turned upright and
+scaled down to at most 320 pixels (PNG), so the original file is no longer needed. The copy is deleted
+when the picture is changed or removed or the station is removed. A missing or damaged file means the
+NAS icon. Pictures are never sent anywhere.
 
 ### 8.3 Saving and recovery
 

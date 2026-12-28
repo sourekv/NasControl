@@ -210,6 +210,14 @@ public static class L
     public static string FieldUser => Text();
     public static string FieldPassword => Text();
     public static string ClearPassword => Text();
+    public static string FieldPicture => Text();
+    public static string PictureChoose => Text();
+    public static string IconTwoBays => Text();
+    public static string IconFourBays => Text();
+    public static string PictureHint => Text();
+    public static string PictureFiles => Text();
+    public static string ErrPicture => Text();
+    public static string ErrPictureSave(string message) => Format(nameof(ErrPictureSave), ("message", message));
     public static string ErrName => Text();
     public static string ErrHost => Text();
     public static string ErrMac => Text();

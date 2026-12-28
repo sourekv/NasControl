@@ -4,6 +4,9 @@ using System.Net.Sockets;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
 using NasControl.Localization;
 using NasControl.Models;
 using NasControl.Services;
@@ -16,6 +19,10 @@ public partial class StationDialog : Window
     private const int MaskLength = 8;
     private bool _passwordEdited;
     private bool _settingMask;
+    private BitmapSource? _picture;
+    private bool _pictureChanged;
+    private bool _showingPicture;
+    private int _bays;
 
     public StationDialog(NasStation? existing)
     {
@@ -35,6 +42,9 @@ public partial class StationDialog : Window
         ClearBox.Visibility = Result.HasPassword ? Visibility.Visible : Visibility.Collapsed;
         if (Result.HasPassword)
             SetPasswordMask(true);
+
+        _bays = Result.IconBays;
+        ShowPicture(PictureStore.Load(Result.Picture));
 
         Loaded += (_, _) => NameBox.Focus();
     }
@@ -71,12 +81,26 @@ public partial class StationDialog : Window
         Result.Mac = string.Join(':', macBytes.Select(b => b.ToString("X2")));
         Result.BroadcastAddress = address.ToString();
         Result.UserName = UserBox.Text.Trim();
+        Result.IconBays = _bays;
 
         if (ClearBox.IsChecked == true)
             Result.ProtectedPassword = "";
         else if (_passwordEdited && PasswordBox.Password.Length > 0)
             Result.ProtectedPassword = PasswordProtector.Protect(PasswordBox.Password);
         // Mask left untouched, or field emptied: keep the stored password (delete only via the check box).
+
+        // The previous file is deleted by the caller, after the configuration is saved.
+        if (_pictureChanged)
+        {
+            try
+            {
+                Result.Picture = _picture is null ? null : PictureStore.Save(_picture);
+            }
+            catch (Exception ex)
+            {
+                return Fail(L.ErrPictureSave(ex.Message), ChooseButton);
+            }
+        }
         return true;
     }
 
@@ -92,6 +116,53 @@ public partial class StationDialog : Window
     {
         if (TrySave())
             DialogResult = true;
+    }
+
+    /// <summary>Takes over a picture file; false (with a message in the dialog) when it is not a picture.</summary>
+    public bool TrySetPicture(string path)
+    {
+        try
+        {
+            ShowPicture(PictureStore.Import(path));
+        }
+        catch (Exception)
+        {
+            return Fail(L.ErrPicture, ChooseButton);
+        }
+        _pictureChanged = true;
+        ErrorText.Visibility = Visibility.Collapsed;
+        return true;
+    }
+
+    private void ShowPicture(BitmapSource? picture)
+    {
+        _picture = picture;
+        PictureImage.Source = picture;
+        PictureFrame.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
+        NoPicture.Visibility = picture is null ? Visibility.Visible : Visibility.Collapsed;
+        NoPicture.Width = _bays == 4 ? 60 : 44;
+        NoPicture.Data = (Geometry)FindResource(_bays == 4 ? "NasFourBays" : "NasTwoBays");
+        _showingPicture = true;
+        TwoBays.IsChecked = picture is null && _bays != 4;
+        FourBays.IsChecked = picture is null && _bays == 4;
+        _showingPicture = false;
+    }
+
+    private void ChoosePicture_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = $"{L.PictureFiles}|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico" };
+        if (dialog.ShowDialog(this) == true)
+            TrySetPicture(dialog.FileName);
+    }
+
+    /// <summary>Choosing an icon also takes the picture away.</summary>
+    private void Icon_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_showingPicture)
+            return;
+        _bays = sender == FourBays ? 4 : 2;
+        _pictureChanged |= _picture is not null;
+        ShowPicture(null);
     }
 
     /// <summary>Follows the DSM defaults when the port was left at the default of the other scheme.</summary>

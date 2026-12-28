@@ -13,6 +13,8 @@ Full behaviour is described in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
   and a station that is off on. The look is shared with TasmoPanel and WinDok.
 - Per station: name, IP/hostname, port, HTTPS on/off, MAC, broadcast address, user, password
   (in the edit dialog; the card shows the address as a tooltip).
+- Look of each card: a NAS icon with 2 or 4 drives, or an own picture (in colour while the station is
+  running, grey otherwise). A smaller copy of the picture is kept only on your PC, next to the configuration.
 - Live state of every station, refreshed every 15 s (and on F5) without freezing the window:
   - **Running** – the TCP port accepts connections,
   - **Starting / Shutting down** – answers ping, TCP port closed,
@@ -91,6 +93,7 @@ src/NasControl/
   Localization/L.cs           loads the dictionaries, typed access to every text
   Models/NasStation.cs        station + config model
   Services/ConfigStore.cs     config.json load/save (atomic write)
+  Services/PictureStore.cs    pictures of the stations
   Services/PasswordProtector  DPAPI encrypt/decrypt
   Services/WakeOnLan.cs       magic packet
   Services/StatusProbe.cs     TCP + ping state detection
@@ -105,7 +108,7 @@ src/NasControl/
   Views/StationDialog.xaml    add/edit dialog
   Views/InputDialog.xaml      password / 2FA prompt
   Views/MessageDialog.xaml    messages and questions
-tests/NasControl.Tests/       tests (dictionaries, station dialog, card states, shutdown, update check)
+tests/NasControl.Tests/       tests (dictionaries, station dialog, pictures, card states, shutdown, update check)
 ```
 
 To add a language, copy `en.json` to `<code>.json`, translate it and add the language to

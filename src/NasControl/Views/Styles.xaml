@@ -311,4 +311,45 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- NAS icons, shown when the station has no picture of its own -->
+    <Geometry x:Key="NasTwoBays">M7,2 H37 A4,4 0 0 1 41,6 V40 A4,4 0 0 1 37,44 H7 A4,4 0 0 1 3,40 V6 A4,4 0 0 1 7,2 Z M11,9 H20 V31 H11 Z M24,9 H33 V31 H24 Z M15.5,14 V20 M28.5,14 V20 M11,38 H12 M17,38 H33 M11,47 H14 M30,47 H33</Geometry>
+    <Geometry x:Key="NasFourBays">M7,2 H53 A4,4 0 0 1 57,6 V40 A4,4 0 0 1 53,44 H7 A4,4 0 0 1 3,40 V6 A4,4 0 0 1 7,2 Z M9,9 H17 V31 H9 Z M20.5,9 H28.5 V31 H20.5 Z M31.5,9 H39.5 V31 H31.5 Z M43,9 H51 V31 H43 Z M13,14 V20 M24.5,14 V20 M35.5,14 V20 M47,14 V20 M10,38 H11 M16,38 H50 M11,47 H15 M45,47 H49</Geometry>
+
+    <Style x:Key="NasIcon" TargetType="Path">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="48"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Stroke" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="StrokeThickness" Value="2"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="Data" Value="{StaticResource NasTwoBays}"/>
+    </Style>
+
+    <!-- Choice of an icon in the station dialog -->
+    <Style x:Key="IconTile" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Height" Value="50"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Tile" CornerRadius="8" BorderThickness="2" BorderBrush="Transparent"
+                            Background="{DynamicResource CardBrush}">
+                        <Viewbox Height="32"><ContentPresenter/></Viewbox>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

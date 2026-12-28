@@ -232,6 +232,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (!SaveConfig())
         {
             _config.Stations.Remove(station);
+            PictureStore.Delete(station.Picture);
             return;
         }
         Stations.Add(CreateCard(station));
@@ -248,8 +249,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (!SaveConfig())
         {
             _config.Stations[index] = card.Station;
+            if (edited.Picture != card.Station.Picture)
+                PictureStore.Delete(edited.Picture);
             return;
         }
+        if (edited.Picture != card.Station.Picture)
+            PictureStore.Delete(card.Station.Picture);
         Stations[Stations.IndexOf(card)] = CreateCard(edited);
         _ = RefreshAsync();
     }
@@ -265,6 +270,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _config.Stations.Insert(index, card.Station);
             return;
         }
+        PictureStore.Delete(card.Station.Picture);
         Stations.Remove(card);
         OnPropertyChanged(nameof(IsEmpty));
         _ = RefreshAsync();
