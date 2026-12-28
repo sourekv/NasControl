@@ -1,6 +1,6 @@
 # NAS Control – Application Specification
 
-Version 2.2 · Windows 10/11 desktop application for powering NAS stations on and off.
+Version 2.3 · Windows 10/11 desktop application for powering NAS stations on and off.
 
 ## 1. Purpose and scope
 
@@ -57,6 +57,12 @@ From top to bottom:
 
    Successful actions are reported only here, without a dialog. Errors and warnings always
    open a dialog that has to be confirmed.
+
+**Window size** – the window opens in the size and position in which it was last closed, maximized if it
+was maximized. If that place is no longer on a screen (a disconnected monitor), it moves to the nearest
+one. With nothing saved it opens in the middle of the screen, sized for the stations: two to four cards
+side by side, at most two rows. The values are in `window.json` next to `config.json`; a missing or damaged
+file means the default size.
 
 **The power button** does the one thing that makes sense in the current state:
 

@@ -75,7 +75,7 @@ With *Confirm shutdown* turned off, one click on the button shuts the station do
 
 ### Settings file and passwords
 
-Everything is stored in `%APPDATA%\NasControl`: the stations and settings in `config.json`, smaller copies of your pictures in `pictures`.
+Everything is stored in `%APPDATA%\NasControl`: the stations and settings in `config.json`, smaller copies of your pictures in `pictures` and the size and position of the window in `window.json`.
 
 Passwords are encrypted with Windows (DPAPI) and only the same Windows user on the same PC can decrypt them. The app accepts the self-signed certificate of the NAS, so use it only in a network you trust.
 
@@ -166,7 +166,7 @@ Když je *Potvrzovat vypnutí* vypnuté, jedno klepnutí na tlačítko stanici r
 
 ### Soubor s nastavením a hesla
 
-Všechno je uložené v `%APPDATA%\NasControl`: stanice a nastavení v `config.json`, zmenšené kopie obrázků ve složce `pictures`.
+Všechno je uložené v `%APPDATA%\NasControl`: stanice a nastavení v `config.json`, zmenšené kopie obrázků ve složce `pictures` a velikost a poloha okna v `window.json`.
 
 Hesla šifrují Windows (DPAPI) a dešifrovat je může jen stejný uživatel Windows na stejném počítači. Aplikace přijímá certifikát, který si NAS podepsal sám, proto ji používejte jen v síti, které důvěřujete.
 

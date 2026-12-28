@@ -39,6 +39,7 @@ public partial class App : Application
         var viewModel = new MainViewModel(config, new Dialogs(window), new SynologyShutdown());
         window.DataContext = viewModel;
         window.Closed += (_, _) => viewModel.Dispose();
+        WindowPlacement.Attach(window, config.Stations.Count);
         MainWindow = window;
         window.Show();
         if (warning is not null)
